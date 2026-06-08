@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -42,7 +41,7 @@ export default function Home() {
           <div className="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center glow-lavender">
             <Command className="text-background w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-headline font-bold tracking-tight">CareerPilot AI</h1>
+          <h1 className="text-2xl font-headline font-bold tracking-tight">CareerPilot</h1>
         </header>
 
         <div className="relative z-10 flex-1 flex flex-col justify-center max-w-lg">
@@ -53,21 +52,21 @@ export default function Home() {
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-primary mb-6">
               <Sparkles className="w-3 h-3" />
-              <span>Next-Gen Career Intelligence</span>
+              <span>Career Optimization Engine</span>
             </div>
             <h2 className="text-5xl font-headline font-bold mb-6 leading-[1.1]">
-              Your AI Copilot for <span className="text-gradient">Career Excellence</span>
+              Your Automated <span className="text-gradient">Career Copilot</span>
             </h2>
             <p className="text-muted-foreground text-lg mb-12">
-              Analyze Projects. Optimize Resumes. Master Interviews. Everything you need to land your dream role.
+              Analyze Projects. Optimize Resumes. Master Interviews. Advanced career tools that work right out of the box.
             </p>
           </motion.div>
 
           <div className="space-y-4">
             {[
-              { title: 'Project Evaluation Agent', icon: Zap, color: 'lavender' },
-              { title: 'Resume Intelligence Agent', icon: ShieldCheck, color: 'pink' },
-              { title: 'AI Interview Coach', icon: Mic2, color: 'lavender' }
+              { title: 'Project Evaluator', icon: Zap, color: 'lavender' },
+              { title: 'Resume Analyzer', icon: ShieldCheck, color: 'pink' },
+              { title: 'Interview Mentor', icon: Mic2, color: 'lavender' }
             ].map((feature, i) => (
               <motion.div
                 key={i}
@@ -82,7 +81,7 @@ export default function Home() {
                 </div>
                 <div className="flex-1">
                   <h3 className="font-semibold text-white group-hover:text-primary transition-colors">{feature.title}</h3>
-                  <p className="text-xs text-muted-foreground">Premium AI feedback & guidance.</p>
+                  <p className="text-xs text-muted-foreground">Expert feedback & industry guidance.</p>
                 </div>
                 <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-white transition-colors" />
               </motion.div>
@@ -91,7 +90,7 @@ export default function Home() {
         </div>
 
         <footer className="relative z-10 mt-auto pt-10 text-xs text-muted-foreground">
-          © 2024 CareerPilot AI. All systems operational.
+          © 2024 CareerPilot. No API keys required.
         </footer>
       </section>
 
@@ -111,17 +110,7 @@ export default function Home() {
               <div className="flex items-center gap-4">
                 <div className="px-3 py-1.5 rounded-lg bg-white/5 border border-border flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
-                  <span className="text-xs font-medium">System Ready</span>
-                </div>
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-secondary p-[1px]">
-                  <div className="w-full h-full rounded-full bg-background flex items-center justify-center overflow-hidden">
-                    <img 
-                      src="https://picsum.photos/seed/user/40/40" 
-                      alt="User" 
-                      className="w-full h-full object-cover"
-                      data-ai-hint="professional headshot"
-                    />
-                  </div>
+                  <span className="text-xs font-medium">Local Engine Ready</span>
                 </div>
               </div>
             </div>

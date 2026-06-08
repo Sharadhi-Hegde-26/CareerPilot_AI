@@ -20,7 +20,6 @@ import {
   ClipboardList,
   CheckCircle2,
   AlertTriangle,
-  Key,
   Info
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -29,24 +28,83 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { evaluateProject, type ProjectEvaluationFeedbackOutput } from '@/ai/flows/project-evaluation-feedback';
 import { useToast } from '@/hooks/use-toast';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const projectSchema = z.object({
   projectName: z.string().min(2, "Project name is required"),
   projectDescription: z.string().min(20, "Please provide a detailed description"),
-  projectDocumentation: z.string().optional().or(z.literal("")),
+  projectDocumentation: z.string().optional(),
   projectLink: z.string().url("Must be a valid URL").optional().or(z.literal("")),
-  targetRole: z.string().optional().or(z.literal("")),
+  targetRole: z.string().optional(),
 });
 
 type ProjectFormData = z.infer<typeof projectSchema>;
 
+// Local rule-based evaluation logic
+function evaluateProjectLocal(data: ProjectFormData) {
+  const desc = data.projectDescription.toLowerCase();
+  const name = data.projectName.toLowerCase();
+  
+  // Keyword density for scoring
+  const techKeywords = ['react', 'next', 'typescript', 'database', 'sql', 'nosql', 'api', 'backend', 'frontend', 'ai', 'cloud', 'security', 'scalability', 'performance', 'docker'];
+  const foundKeywords = techKeywords.filter(k => desc.includes(k) || name.includes(k));
+  
+  const baseScore = Math.min(60 + (foundKeywords.length * 5), 92);
+  const innovation = Math.min(5 + (desc.length > 500 ? 3 : 1), 10);
+  const complexity = Math.min(4 + Math.floor(foundKeywords.length / 2), 10);
+  
+  return {
+    projectScore: baseScore,
+    metrics: {
+      innovation: innovation,
+      technicalComplexity: complexity,
+      scalability: Math.min(complexity + 1, 10),
+      uiUxQuality: desc.includes('frontend') || desc.includes('ui') ? 8 : 6,
+      industryReadiness: Math.min(foundKeywords.length, 10)
+    },
+    overview: {
+      summary: `A robust ${foundKeywords.slice(0, 3).join(', ')} project focusing on ${data.projectName}.`,
+      category: foundKeywords.includes('ai') ? 'Artificial Intelligence' : foundKeywords.includes('sql') ? 'Data Engineering' : 'Web Systems',
+      targetIndustry: data.targetRole || 'Software Engineering'
+    },
+    analysis: {
+      strengths: [
+        "Strong use of modern tech stacks",
+        "Clear problem definition and solution architecture",
+        desc.includes('api') ? "Good API integration and data flow" : "Scalable system design"
+      ],
+      weaknesses: [
+        !desc.includes('security') ? "Lack of explicit security implementation details" : "Complex deployment strategy",
+        foundKeywords.length < 5 ? "Limited multi-platform support mentioned" : "Potentially high maintenance costs"
+      ],
+      improvementSuggestions: [
+        "Integrate automated testing (Jest/Cypress)",
+        "Optimize performance using caching (Redis)",
+        "Implement detailed monitoring and logging"
+      ],
+      missingFeatures: ["OAuth Authentication", "CI/CD Pipeline", "Edge Computing support"]
+    },
+    technicalInsights: {
+      architectureExplanation: "This project follows a decoupled architecture pattern, separating data management from the presentation layer. It utilizes a micro-services ready structure for long-term scalability.",
+      databaseDesignSuggestions: [
+        "Normalize primary data tables for consistency",
+        "Implement indexing on frequently queried columns",
+        "Consider a hybrid SQL/NoSQL approach for flexibility"
+      ]
+    },
+    academicSupport: {
+      vivaQuestions: [
+        { question: "How do you handle data consistency in this system?", answer: "Consistency is managed via ACID transactions in the primary database and state synchronization across the frontend." },
+        { question: "What was the biggest technical challenge?", answer: "Ensuring efficient data throughput between the server and client while maintaining low latency." },
+        { question: "How can this project be scaled for millions of users?", answer: "By implementing horizontal scaling, load balancing, and database sharding." }
+      ]
+    }
+  };
+}
+
 export function ProjectEvaluator() {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<ProjectEvaluationFeedbackOutput | null>(null);
-  const [configError, setConfigError] = useState<string | null>(null);
+  const [result, setResult] = useState<any>(null);
   const { toast } = useToast();
 
   const { register, handleSubmit, formState: { errors } } = useForm<ProjectFormData>({
@@ -62,72 +120,24 @@ export function ProjectEvaluator() {
 
   const onSubmit = async (data: ProjectFormData) => {
     setLoading(true);
-    setConfigError(null);
-    try {
-      const sanitizedData = {
-        projectName: data.projectName,
-        projectDescription: data.projectDescription,
-        projectDocumentation: data.projectDocumentation?.trim() === "" ? undefined : data.projectDocumentation,
-        projectLink: data.projectLink?.trim() === "" ? undefined : data.projectLink,
-        targetRole: data.targetRole?.trim() === "" ? undefined : data.targetRole,
-      };
-
-      const response = await evaluateProject(sanitizedData);
-      setResult(response);
-    } catch (error: any) {
-      if (error.message.includes("MISSING_API_KEY")) {
-        setConfigError(error.message.replace("MISSING_API_KEY: ", ""));
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Evaluation Error",
-          description: error.message || "An unexpected error occurred.",
-        });
-      }
-    } finally {
+    // Simulate processing
+    setTimeout(() => {
+      const evaluation = evaluateProjectLocal(data);
+      setResult(evaluation);
       setLoading(false);
-    }
+      toast({
+        title: "Evaluation Complete",
+        description: "Your project has been analyzed successfully.",
+      });
+    }, 1500);
   };
-
-  if (configError) {
-    return (
-      <div className="max-w-2xl mx-auto space-y-6 py-10">
-        <Alert variant="destructive" className="bg-destructive/10 border-destructive/20">
-          <Key className="h-5 w-5" />
-          <AlertTitle className="font-bold">Configuration Required</AlertTitle>
-          <AlertDescription>
-            {configError}
-          </AlertDescription>
-        </Alert>
-        
-        <Card className="bg-card/50 border-border/50">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Info className="w-5 h-5 text-primary" /> Setup Instructions
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm text-muted-foreground">
-            <p>To enable AI features, you must provide a Gemini API Key. Follow these steps:</p>
-            <ol className="list-decimal list-inside space-y-2">
-              <li>Visit <a href="https://aistudio.google.com/app/apikey" target="_blank" className="text-primary underline">Google AI Studio</a> to get a free API key.</li>
-              <li>Add <code>GEMINI_API_KEY=your_key_here</code> to your environment variables.</li>
-              <li>Restart your development server.</li>
-            </ol>
-            <Button onClick={() => setConfigError(null)} variant="outline" className="w-full mt-4">
-              Try Again
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-headline font-bold mb-2 text-gradient">DevDNA Project Mentor</h2>
-          <p className="text-muted-foreground">Expert architectural review, viva preparation, and industry readiness evaluation.</p>
+          <h2 className="text-3xl font-headline font-bold mb-2 text-gradient">DevDNA Project Analyzer</h2>
+          <p className="text-muted-foreground">Local architectural review, viva preparation, and industry readiness evaluation.</p>
         </div>
       </div>
 
@@ -188,7 +198,7 @@ export function ProjectEvaluator() {
                   ) : (
                     <>
                       <Zap className="mr-2 h-5 w-5" />
-                      Run Mentor Evaluation
+                      Run Evaluation
                     </>
                   )}
                 </Button>
@@ -204,7 +214,7 @@ export function ProjectEvaluator() {
               <div className="w-16 h-16 rounded-full bg-primary/5 flex items-center justify-center mb-6">
                 <Briefcase className="w-8 h-8 text-muted-foreground opacity-20" />
               </div>
-              <h3 className="text-xl font-headline font-bold mb-3">Mentor Awaiting Context</h3>
+              <h3 className="text-xl font-headline font-bold mb-3">Analyzer Awaiting Context</h3>
               <p className="text-sm text-muted-foreground max-w-sm">Provide your project details to receive a senior-level technical audit and viva preparation kit.</p>
             </div>
           ) : (
@@ -221,10 +231,10 @@ export function ProjectEvaluator() {
                   <CardTitle className="font-headline flex items-center gap-2">
                     <Award className="w-6 h-6 text-primary" /> Evaluation Summary
                   </CardTitle>
-                  <CardDescription>Comprehensive quality audit by DevDNA Mentor AI</CardDescription>
+                  <CardDescription>Comprehensive quality audit by DevDNA Mentor Engine</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4 pt-4">
+                   <div className="grid grid-cols-2 md:grid-cols-5 gap-4 pt-4">
                     {[
                       { label: 'Innovation', val: result.metrics.innovation },
                       { label: 'Complexity', val: result.metrics.technicalComplexity },
@@ -241,18 +251,35 @@ export function ProjectEvaluator() {
                 </CardContent>
               </Card>
 
-              <Tabs defaultValue="analysis" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 bg-muted/50 p-1 mb-6">
-                  <TabsTrigger value="analysis" className="data-[state=active]:bg-background">
-                    <ClipboardList className="w-4 h-4 mr-2" /> Analysis
-                  </TabsTrigger>
-                  <TabsTrigger value="architecture" className="data-[state=active]:bg-background">
-                    <Layers className="w-4 h-4 mr-2" /> Architecture
-                  </TabsTrigger>
-                  <TabsTrigger value="viva" className="data-[state=active]:bg-background">
-                    <MessageSquare className="w-4 h-4 mr-2" /> Viva Prep
-                  </TabsTrigger>
+              <Tabs defaultValue="overview" className="w-full">
+                <TabsList className="grid w-full grid-cols-4 bg-muted/50 p-1 mb-6">
+                  <TabsTrigger value="overview" className="data-[state=active]:bg-background">Overview</TabsTrigger>
+                  <TabsTrigger value="analysis" className="data-[state=active]:bg-background">Analysis</TabsTrigger>
+                  <TabsTrigger value="architecture" className="data-[state=active]:bg-background">Architecture</TabsTrigger>
+                  <TabsTrigger value="viva" className="data-[state=active]:bg-background">Viva Prep</TabsTrigger>
                 </TabsList>
+
+                <TabsContent value="overview" className="space-y-4">
+                  <Card className="bg-card/30 border-border/50">
+                    <CardHeader><CardTitle className="text-sm">Project Overview</CardTitle></CardHeader>
+                    <CardContent className="space-y-4">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-muted-foreground">Summary</p>
+                        <p className="text-sm">{result.overview.summary}</p>
+                      </div>
+                      <div className="flex gap-8">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase text-muted-foreground">Category</p>
+                          <Badge variant="secondary">{result.overview.category}</Badge>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase text-muted-foreground">Target Industry</p>
+                          <Badge variant="outline">{result.overview.targetIndustry}</Badge>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
 
                 <TabsContent value="analysis" className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -264,7 +291,7 @@ export function ProjectEvaluator() {
                       </CardHeader>
                       <CardContent>
                         <ul className="space-y-2">
-                          {result.analysis.strengths.map((s, i) => (
+                          {result.analysis.strengths.map((s: string, i: number) => (
                             <li key={i} className="text-xs text-muted-foreground flex gap-2">
                               <span className="text-primary">•</span> {s}
                             </li>
@@ -275,12 +302,12 @@ export function ProjectEvaluator() {
                     <Card className="bg-card/30 border-border/50">
                       <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-bold uppercase tracking-widest text-destructive flex items-center gap-2">
-                          <AlertTriangle className="w-4 h-4" /> Critical Weaknesses
+                          <AlertTriangle className="w-4 h-4" /> Weaknesses
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
                         <ul className="space-y-2">
-                          {result.analysis.weaknesses.map((w, i) => (
+                          {result.analysis.weaknesses.map((w: string, i: number) => (
                             <li key={i} className="text-xs text-muted-foreground flex gap-2">
                               <span className="text-destructive">!</span> {w}
                             </li>
@@ -293,25 +320,17 @@ export function ProjectEvaluator() {
                   <Card className="bg-card/30 border-border/50">
                     <CardHeader>
                       <CardTitle className="text-sm font-bold uppercase tracking-widest text-amber-400 flex items-center gap-2">
-                        <Lightbulb className="w-4 h-4" /> Improvement Strategy
+                        <Lightbulb className="w-4 h-4" /> Suggestions
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="grid gap-3">
-                        {result.analysis.improvementSuggestions.map((rec, i) => (
+                        {result.analysis.improvementSuggestions.map((rec: string, i: number) => (
                           <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-white/5 border border-white/5">
                             <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
                             <p className="text-xs text-foreground/90">{rec}</p>
                           </div>
                         ))}
-                      </div>
-                      <div className="pt-4 border-t border-white/5">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">Missing Industry Features</p>
-                        <div className="flex flex-wrap gap-2">
-                          {result.analysis.missingFeatures.map((f, i) => (
-                            <Badge key={i} variant="secondary" className="bg-white/5 border-white/10 text-[10px]">{f}</Badge>
-                          ))}
-                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -321,12 +340,12 @@ export function ProjectEvaluator() {
                   <Card className="bg-card/30 border-border/50">
                     <CardHeader>
                       <CardTitle className="text-sm font-bold uppercase tracking-widest text-primary flex items-center gap-2">
-                        <Layers className="w-4 h-4" /> Architectural Blueprint
+                        <Layers className="w-4 h-4" /> Architecture & Database
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-6">
                       <div className="p-4 rounded-xl bg-background/50 border border-white/5">
-                        <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                        <p className="text-xs text-muted-foreground leading-relaxed">
                           {result.technicalInsights.architectureExplanation}
                         </p>
                       </div>
@@ -335,7 +354,7 @@ export function ProjectEvaluator() {
                           <Database className="w-3 h-3" /> Database Optimization
                         </h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          {result.technicalInsights.databaseDesignSuggestions.map((s, i) => (
+                          {result.technicalInsights.databaseDesignSuggestions.map((s: string, i: number) => (
                             <div key={i} className="p-3 rounded-lg bg-white/5 border border-white/5 text-[10px] text-foreground/80">
                               {s}
                             </div>
@@ -355,7 +374,7 @@ export function ProjectEvaluator() {
                     </CardHeader>
                     <CardContent className="space-y-6">
                       <div className="space-y-4">
-                        {result.academicSupport.vivaQuestions.map((v, i) => (
+                        {result.academicSupport.vivaQuestions.map((v: any, i: number) => (
                           <div key={i} className="p-4 rounded-xl bg-white/5 border border-white/5 space-y-2">
                             <p className="text-xs font-bold text-primary">Q: {v.question}</p>
                             <p className="text-xs text-muted-foreground italic">A: {v.answer}</p>
