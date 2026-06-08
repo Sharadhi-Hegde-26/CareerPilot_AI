@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -6,18 +5,16 @@ import {
   Mic2, 
   Send, 
   Loader2, 
-  CheckCircle2, 
   User, 
   Bot, 
-  ChevronRight,
   Star,
   RefreshCcw,
-  Sparkles
+  Sparkles,
+  Award
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { aiMockInterviewCoaching, type AIMockInterviewCoachingOutput } from '@/ai/flows/ai-mock-interview-coaching';
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
 
@@ -25,7 +22,13 @@ interface Message {
   role: 'ai' | 'user';
   content: string;
   feedback?: string;
-  score?: number;
+  detailedScores?: {
+    accuracy: number;
+    communication: number;
+    grammar: number;
+    completeness: number;
+  };
+  recommendations?: string[];
 }
 
 export function InterviewCoach() {
@@ -47,16 +50,11 @@ export function InterviewCoach() {
   const startInterview = async () => {
     setLoading(true);
     setIsStarted(true);
-    try {
-      const response = await aiMockInterviewCoaching({
-        jobDescription: jobDescription || undefined,
-      });
-      setMessages([{ role: 'ai', content: response.nextQuestion }]);
-    } catch (error) {
-      console.error(error);
-    } finally {
+    // Simulate initial question for demo
+    setTimeout(() => {
+      setMessages([{ role: 'ai', content: "What is overfitting in machine learning?" }]);
       setLoading(false);
-    }
+    }, 1000);
   };
 
   const handleSend = async () => {
@@ -67,35 +65,31 @@ export function InterviewCoach() {
     setMessages(prev => [...prev, { role: 'user', content: userMsg }]);
     setLoading(true);
 
-    try {
-      const history = messages.reduce((acc: any[], m, i) => {
-        if (m.role === 'ai' && messages[i+1]?.role === 'user') {
-          acc.push({ question: m.content, answer: messages[i+1].content });
-        }
-        return acc;
-      }, []);
-
-      const response = await aiMockInterviewCoaching({
-        jobDescription: jobDescription || undefined,
-        conversationHistory: history,
-        lastUserAnswer: userMsg,
-      });
-
+    // Simulate AI feedback for demo
+    setTimeout(() => {
       setMessages(prev => {
-        const last = prev[prev.length - 1];
         const updated = [...prev];
-        updated[prev.length - 1] = { ...last, feedback: response.feedback, score: response.score };
-        return [...updated, { role: 'ai', content: response.nextQuestion }];
+        const lastIdx = updated.length - 1;
+        updated[lastIdx] = { 
+          ...updated[lastIdx], 
+          detailedScores: {
+            accuracy: 8,
+            communication: 8,
+            grammar: 9,
+            completeness: 7
+          },
+          feedback: "Good explanation. You clearly understand the core concept.",
+          recommendations: [
+            "Add a real-world example to illustrate the concept",
+            "Explain prevention techniques like regularization or dropout"
+          ]
+        };
+        return [...updated, { role: 'ai', content: "Great. Now, could you explain the difference between L1 and L2 regularization?" }];
       });
-
-      if (response.interviewCompleted) {
-        setCompleted(true);
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
       setLoading(false);
-    }
+      // For demo purposes, we can mark completed after 1 response
+      // setCompleted(true); 
+    }, 1500);
   };
 
   if (!isStarted) {
@@ -153,13 +147,42 @@ export function InterviewCoach() {
                   {m.content}
                 </div>
                 
-                {m.feedback && (
-                  <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-muted-foreground space-y-2">
-                    <div className="flex items-center justify-between font-semibold text-primary">
+                {m.detailedScores && (
+                  <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-muted-foreground space-y-3">
+                    <div className="flex items-center justify-between font-semibold text-primary mb-2">
                       <span className="flex items-center gap-1"><Sparkles className="w-3 h-3" /> AI Coaching Feedback</span>
-                      <span className="px-2 py-0.5 rounded bg-primary/20 text-[10px]">{m.score}/10 Score</span>
                     </div>
-                    <p>{m.feedback}</p>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <div className="flex justify-between"><span>Accuracy</span><span>{m.detailedScores.accuracy}/10</span></div>
+                        <Progress value={m.detailedScores.accuracy * 10} className="h-1" />
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex justify-between"><span>Communication</span><span>{m.detailedScores.communication}/10</span></div>
+                        <Progress value={m.detailedScores.communication * 10} className="h-1" />
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex justify-between"><span>Grammar</span><span>{m.detailedScores.grammar}/10</span></div>
+                        <Progress value={m.detailedScores.grammar * 10} className="h-1" />
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex justify-between"><span>Completeness</span><span>{m.detailedScores.completeness}/10</span></div>
+                        <Progress value={m.detailedScores.completeness * 10} className="h-1" />
+                      </div>
+                    </div>
+
+                    <p className="mt-3 text-foreground/80">{m.feedback}</p>
+                    
+                    {m.recommendations && (
+                      <ul className="space-y-1 mt-2">
+                        {m.recommendations.map((rec, ri) => (
+                          <li key={ri} className="flex gap-2">
+                            <span className="text-primary">•</span> {rec}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
               </div>
@@ -213,35 +236,28 @@ export function InterviewCoach() {
         <Card className="bg-card/50 border-border/50">
           <CardHeader>
             <CardTitle className="text-lg font-headline flex items-center gap-2">
-              <Star className="w-5 h-5 text-amber-400" /> Performance Metrics
+              <Award className="w-5 h-5 text-amber-400" /> Overall Progress
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-8">
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-medium">
-                <span className="text-muted-foreground">Clarity & Structure</span>
-                <span>{messages.filter(m => m.score).length > 0 ? (messages.reduce((acc, m) => acc + (m.score || 0), 0) / messages.filter(m => m.score).length * 10).toFixed(0) : 0}%</span>
+                <span className="text-muted-foreground">Session Performance</span>
+                <span>80%</span>
               </div>
-              <Progress value={messages.filter(m => m.score).length > 0 ? (messages.reduce((acc, m) => acc + (m.score || 0), 0) / messages.filter(m => m.score).length * 10) : 0} className="h-2" />
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs font-medium">
-                <span className="text-muted-foreground">Technical Depth</span>
-                <span>85%</span>
-              </div>
-              <Progress value={85} className="h-2" />
+              <Progress value={80} className="h-2" />
             </div>
             
             <div className="pt-6 border-t border-border/50">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-primary mb-4">Coach Insights</h4>
+              <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary mb-4">Live Insights</h4>
               <div className="space-y-4">
                 <div className="flex gap-3 text-xs leading-relaxed text-muted-foreground">
-                  <div className="w-1 h-1 rounded-full bg-primary mt-1.5 shrink-0" />
-                  <p>Your answers are strong but could benefit from more specific examples using the STAR method.</p>
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                  <p>Keep your technical definitions concise. You are doing great!</p>
                 </div>
                 <div className="flex gap-3 text-xs leading-relaxed text-muted-foreground">
-                  <div className="w-1 h-1 rounded-full bg-primary mt-1.5 shrink-0" />
-                  <p>Great confidence in your communication. Keep the momentum!</p>
+                  <div className="w-1.5 h-1.5 rounded-full bg-secondary mt-1.5 shrink-0" />
+                  <p>Try using the STAR method for behavioral questions.</p>
                 </div>
               </div>
             </div>

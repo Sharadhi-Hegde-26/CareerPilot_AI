@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -13,13 +12,25 @@ import {
   Award, 
   TrendingUp, 
   Lightbulb,
-  ExternalLink
+  Zap,
+  ShieldAlert,
+  BarChart
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { evaluateProject, type ProjectEvaluationFeedbackOutput } from '@/ai/flows/project-evaluation-feedback';
+
+// Define the shape for our demo result
+interface ProjectDemoResult {
+  overallScore: number;
+  innovationScore: number;
+  marketPotential: number;
+  technicalComplexity: number;
+  strengths: string[];
+  weaknesses: string[];
+  recommendations: string[];
+}
 
 const projectSchema = z.object({
   projectName: z.string().min(2, "Project name is required"),
@@ -32,7 +43,7 @@ type ProjectFormData = z.infer<typeof projectSchema>;
 
 export function ProjectEvaluator() {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<ProjectEvaluationFeedbackOutput | null>(null);
+  const [result, setResult] = useState<ProjectDemoResult | null>(null);
 
   const { register, handleSubmit, formState: { errors } } = useForm<ProjectFormData>({
     resolver: zodResolver(projectSchema)
@@ -40,19 +51,30 @@ export function ProjectEvaluator() {
 
   const onSubmit = async (data: ProjectFormData) => {
     setLoading(true);
-    try {
-      const evaluation = await evaluateProject({
-        projectName: data.projectName,
-        projectDescription: data.projectDescription,
-        projectLink: data.projectLink || undefined,
-        targetRole: data.targetRole,
+    // Simulate API call for demo
+    setTimeout(() => {
+      setResult({
+        overallScore: 80,
+        innovationScore: 8.5,
+        marketPotential: 8.0,
+        technicalComplexity: 7.5,
+        strengths: [
+          "Solves a real-world problem",
+          "Good scalability potential",
+          "Strong AI integration"
+        ],
+        weaknesses: [
+          "Competitive market",
+          "Requires continuous model improvement"
+        ],
+        recommendations: [
+          "Add analytics dashboard",
+          "Improve user personalization",
+          "Expand integration options"
+        ]
       });
-      setResult(evaluation);
-    } catch (error) {
-      console.error(error);
-    } finally {
       setLoading(false);
-    }
+    }, 1200);
   };
 
   return (
@@ -125,26 +147,55 @@ export function ProjectEvaluator() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
-                  <div>
-                    <h4 className="text-sm font-semibold flex items-center gap-2 mb-2">
-                      <TrendingUp className="w-4 h-4 text-primary" /> Market Relevance
-                    </h4>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{result.marketRelevance}</p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Innovation</p>
+                      <p className="text-lg font-bold text-primary">{result.innovationScore}/10</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Market Potential</p>
+                      <p className="text-lg font-bold text-secondary">{result.marketPotential}/10</p>
+                    </div>
+                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-center">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Complexity</p>
+                      <p className="text-lg font-bold text-blue-400">{result.technicalComplexity}/10</p>
+                    </div>
                   </div>
+
                   <div>
                     <h4 className="text-sm font-semibold flex items-center gap-2 mb-2">
-                      <Target className="w-4 h-4 text-primary" /> Impact Assessment
-                    </h4>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{result.impactAssessment}</p>
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-semibold flex items-center gap-2 mb-2">
-                      <Lightbulb className="w-4 h-4 text-primary" /> Suggestions for Improvement
+                      <TrendingUp className="w-4 h-4 text-primary" /> Strengths
                     </h4>
                     <ul className="grid gap-2">
-                      {result.improvementSuggestions.map((suggestion, i) => (
+                      {result.strengths.map((s, i) => (
                         <li key={i} className="text-sm text-muted-foreground flex gap-2">
-                          <span className="text-primary">•</span> {suggestion}
+                          <span className="text-primary">✓</span> {s}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div>
+                    <h4 className="text-sm font-semibold flex items-center gap-2 mb-2">
+                      <ShieldAlert className="w-4 h-4 text-destructive" /> Weaknesses
+                    </h4>
+                    <ul className="grid gap-2">
+                      {result.weaknesses.map((w, i) => (
+                        <li key={i} className="text-sm text-muted-foreground flex gap-2">
+                          <span className="text-destructive">!</span> {w}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div>
+                    <h4 className="text-sm font-semibold flex items-center gap-2 mb-2">
+                      <Lightbulb className="w-4 h-4 text-amber-400" /> Recommendations
+                    </h4>
+                    <ul className="grid gap-2">
+                      {result.recommendations.map((suggestion, i) => (
+                        <li key={i} className="text-sm text-muted-foreground flex gap-2">
+                          <span className="text-amber-400">•</span> {suggestion}
                         </li>
                       ))}
                     </ul>

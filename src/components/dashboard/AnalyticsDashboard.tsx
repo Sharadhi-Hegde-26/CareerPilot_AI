@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -9,13 +8,12 @@ import {
   Star, 
   ArrowUpRight,
   ShieldCheck,
-  Zap
+  Zap,
+  Mic2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { 
-  LineChart, 
-  Line, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
@@ -24,37 +22,49 @@ import {
   AreaChart,
   Area
 } from 'recharts';
+import { cn } from '@/lib/utils';
 
 const data = [
   { name: 'Week 1', score: 65 },
   { name: 'Week 2', score: 72 },
   { name: 'Week 3', score: 68 },
-  { name: 'Week 4', score: 85 },
-  { name: 'Week 5', score: 92 },
+  { name: 'Week 4', score: 81 },
+  { name: 'Week 5', score: 81 },
 ];
 
 export function AnalyticsDashboard() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <div>
-        <h2 className="text-3xl font-headline font-bold mb-2">Welcome back, Alex</h2>
-        <p className="text-muted-foreground">Your career performance is up 12% this month.</p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-headline font-bold mb-2">Welcome back, Alex</h2>
+          <p className="text-muted-foreground">Your career performance is reaching new heights.</p>
+        </div>
+        <div className="px-4 py-2 rounded-2xl bg-primary/10 border border-primary/20 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+            <TrendingUp className="text-primary w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[10px] uppercase text-muted-foreground tracking-wider">Overall Readiness</p>
+            <p className="text-xl font-bold text-primary">81%</p>
+          </div>
+        </div>
       </div>
 
       {/* Top Row: Scores */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { label: 'Overall Score', value: 88, icon: Star, color: 'text-primary' },
-          { label: 'Resume Score', value: 92, icon: ShieldCheck, color: 'text-secondary' },
-          { label: 'Interview Score', value: 84, icon: Mic2, color: 'text-blue-400' },
-          { label: 'Project Score', value: 89, icon: Zap, color: 'text-amber-400' },
+          { label: 'Overall Readiness', value: 81, icon: Star, color: 'text-primary' },
+          { label: 'Resume Score', value: 82, icon: ShieldCheck, color: 'text-secondary' },
+          { label: 'Interview Score', value: 78, icon: Mic2, color: 'text-blue-400' },
+          { label: 'Project Score', value: 80, icon: Zap, color: 'text-amber-400' },
         ].map((stat, i) => (
           <Card key={i} className="bg-card/50 border-border/50">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-2">
                 <stat.icon className={cn("w-5 h-5", stat.color)} />
                 <span className="text-xs text-green-400 flex items-center gap-1">
-                  <ArrowUpRight className="w-3 h-3" /> +2.5%
+                  <ArrowUpRight className="w-3 h-3" /> +4.2%
                 </span>
               </div>
               <div className="text-2xl font-bold">{stat.value}%</div>
@@ -91,12 +101,12 @@ export function AnalyticsDashboard() {
                   strokeWidth="8"
                   fill="transparent"
                   strokeDasharray={440}
-                  strokeDashoffset={440 - (440 * 88) / 100}
+                  strokeDashoffset={440 - (440 * 81) / 100}
                   className="text-primary"
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-4xl font-bold">88%</span>
+                <span className="text-4xl font-bold">81%</span>
                 <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Mastery</span>
               </div>
             </div>
@@ -104,16 +114,16 @@ export function AnalyticsDashboard() {
               <div className="space-y-1">
                 <div className="flex justify-between text-xs mb-1">
                   <span className="text-muted-foreground">Technical Skillset</span>
-                  <span>92%</span>
+                  <span>80%</span>
                 </div>
-                <Progress value={92} className="h-1.5" />
+                <Progress value={80} className="h-1.5" />
               </div>
               <div className="space-y-1">
                 <div className="flex justify-between text-xs mb-1">
                   <span className="text-muted-foreground">Soft Skills</span>
-                  <span>84%</span>
+                  <span>82%</span>
                 </div>
-                <Progress value={84} className="h-1.5" />
+                <Progress value={82} className="h-1.5" />
               </div>
             </div>
           </CardContent>
@@ -183,9 +193,9 @@ export function AnalyticsDashboard() {
           <CardContent>
             <div className="space-y-6">
               {[
-                { activity: 'Resume Intelligence Analysis', time: '2 hours ago', score: 92, type: 'success' },
-                { activity: 'Mock Interview - Backend Engineer', time: '5 hours ago', score: 78, type: 'warning' },
-                { activity: 'Project Evaluation: NextJS Dashboard', time: 'Yesterday', score: 85, type: 'success' },
+                { activity: 'Resume Intelligence Analysis', time: 'Just now', score: 82, type: 'success' },
+                { activity: 'Mock Interview - Machine Learning', time: '2 hours ago', score: 78, type: 'warning' },
+                { activity: 'Project Evaluation: Demo Project', time: 'Today', score: 80, type: 'success' },
               ].map((item, i) => (
                 <div key={i} className="flex items-center justify-between border-b border-white/5 pb-4 last:border-0 last:pb-0">
                   <div className="flex items-center gap-4">
@@ -221,7 +231,7 @@ export function AnalyticsDashboard() {
               </div>
               <div className="p-4 rounded-xl bg-secondary/5 border border-secondary/10">
                 <p className="text-sm font-medium mb-1">Interview Practice</p>
-                <p className="text-xs text-muted-foreground">You struggled with 'System Design' questions. Try a focused mock session today.</p>
+                <p className="text-xs text-muted-foreground">You struggled with 'Machine Learning' theory. Focus on preventing overfitting in your next session.</p>
               </div>
             </div>
           </CardContent>
@@ -230,6 +240,3 @@ export function AnalyticsDashboard() {
     </div>
   );
 }
-
-import { Mic2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
