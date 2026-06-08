@@ -15,13 +15,13 @@ import {
   Search,
   BookOpen,
   Database,
-  GitBranch,
   Layers,
   MessageSquare,
   ClipboardList,
   CheckCircle2,
   AlertTriangle,
-  FileText
+  Key,
+  Info
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +31,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { evaluateProject, type ProjectEvaluationFeedbackOutput } from '@/ai/flows/project-evaluation-feedback';
 import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const projectSchema = z.object({
   projectName: z.string().min(2, "Project name is required"),
@@ -45,6 +46,7 @@ type ProjectFormData = z.infer<typeof projectSchema>;
 export function ProjectEvaluator() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ProjectEvaluationFeedbackOutput | null>(null);
+  const [configError, setConfigError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const { register, handleSubmit, formState: { errors } } = useForm<ProjectFormData>({
@@ -60,6 +62,7 @@ export function ProjectEvaluator() {
 
   const onSubmit = async (data: ProjectFormData) => {
     setLoading(true);
+    setConfigError(null);
     try {
       const sanitizedData = {
         projectName: data.projectName,
@@ -72,22 +75,58 @@ export function ProjectEvaluator() {
       const response = await evaluateProject(sanitizedData);
       setResult(response);
     } catch (error: any) {
-      console.error('Project evaluation failed:', error);
-      toast({
-        variant: "destructive",
-        title: "Evaluation Error",
-        description: error.message || "An unexpected error occurred.",
-      });
+      if (error.message.includes("MISSING_API_KEY")) {
+        setConfigError(error.message.replace("MISSING_API_KEY: ", ""));
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Evaluation Error",
+          description: error.message || "An unexpected error occurred.",
+        });
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  if (configError) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-6 py-10">
+        <Alert variant="destructive" className="bg-destructive/10 border-destructive/20">
+          <Key className="h-5 w-5" />
+          <AlertTitle className="font-bold">Configuration Required</AlertTitle>
+          <AlertDescription>
+            {configError}
+          </AlertDescription>
+        </Alert>
+        
+        <Card className="bg-card/50 border-border/50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Info className="w-5 h-5 text-primary" /> Setup Instructions
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm text-muted-foreground">
+            <p>To enable AI features, you must provide a Gemini API Key. Follow these steps:</p>
+            <ol className="list-decimal list-inside space-y-2">
+              <li>Visit <a href="https://aistudio.google.com/app/apikey" target="_blank" className="text-primary underline">Google AI Studio</a> to get a free API key.</li>
+              <li>Add <code>GEMINI_API_KEY=your_key_here</code> to your environment variables.</li>
+              <li>Restart your development server.</li>
+            </ol>
+            <Button onClick={() => setConfigError(null)} variant="outline" className="w-full mt-4">
+              Try Again
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-headline font-bold mb-2">DevDNA Project Mentor</h2>
+          <h2 className="text-3xl font-headline font-bold mb-2 text-gradient">DevDNA Project Mentor</h2>
           <p className="text-muted-foreground">Expert architectural review, viva preparation, and industry readiness evaluation.</p>
         </div>
       </div>
