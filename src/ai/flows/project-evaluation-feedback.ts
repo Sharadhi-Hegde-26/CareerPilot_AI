@@ -7,8 +7,8 @@
  * - ProjectEvaluationFeedbackOutput - The return type for the evaluateProject function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { ai, validateApiKey } from '@/ai/genkit';
+import { z } from 'genkit';
 
 const ProjectEvaluationFeedbackInputSchema = z.object({
   projectName: z.string().describe('The name of the project.'),
@@ -100,11 +100,16 @@ const projectEvaluationFeedbackFlow = ai.defineFlow(
     outputSchema: ProjectEvaluationFeedbackOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    if (!output) {
-      throw new Error('Failed to get output from DevDNA Project Mentor AI.');
+    validateApiKey();
+    try {
+      const {output} = await prompt(input);
+      if (!output) {
+        throw new Error('Failed to get output from DevDNA Project Mentor AI.');
+      }
+      return output;
+    } catch (error: any) {
+      throw new Error(error.message || 'An error occurred during project evaluation.');
     }
-    return output;
   },
 );
 

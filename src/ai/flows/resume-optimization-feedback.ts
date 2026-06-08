@@ -7,7 +7,7 @@
  * - ResumeOptimizationFeedbackOutput - The return type for the resumeOptimizationFeedback function.
  */
 
-import { ai } from '@/ai/genkit';
+import { ai, validateApiKey } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const ResumeOptimizationFeedbackInputSchema = z.object({
@@ -87,8 +87,13 @@ const resumeOptimizationFeedbackFlow = ai.defineFlow(
     outputSchema: ResumeOptimizationFeedbackOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
-    if (!output) throw new Error('Failed to get output from ATS Evaluator.');
-    return output;
+    validateApiKey();
+    try {
+      const { output } = await prompt(input);
+      if (!output) throw new Error('Failed to get output from ATS Evaluator.');
+      return output;
+    } catch (error: any) {
+      throw new Error(error.message || 'An error occurred during resume optimization.');
+    }
   }
 );

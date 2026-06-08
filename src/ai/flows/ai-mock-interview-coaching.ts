@@ -7,8 +7,8 @@
  * - AIMockInterviewCoachingOutput - The return type for the aiMockInterviewCoaching function.
  */
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { ai, validateApiKey } from '@/ai/genkit';
+import { z } from 'genkit';
 
 const AIMockInterviewCoachingInputSchema = z.object({
   jobDescription: z.string().optional(),
@@ -102,8 +102,13 @@ const aiMockInterviewCoachingFlow = ai.defineFlow(
     outputSchema: AIMockInterviewCoachingOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    if (!output) throw new Error('AI coach did not return a valid response.');
-    return output;
+    validateApiKey();
+    try {
+      const {output} = await prompt(input);
+      if (!output) throw new Error('AI coach did not return a valid response.');
+      return output;
+    } catch (error: any) {
+      throw new Error(error.message || 'An error occurred during the interview session.');
+    }
   }
 );

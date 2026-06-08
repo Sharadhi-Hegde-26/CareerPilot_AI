@@ -1,34 +1,28 @@
 "use client";
 
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { 
   FileText, 
-  Upload, 
-  CheckCircle2, 
-  AlertCircle, 
   Sparkles,
   Target,
-  BarChart3,
   FileSearch,
-  Zap,
-  Layout,
-  ListChecks,
-  ChevronRight,
   Loader2,
-  Trash2,
   XCircle,
   AlertTriangle,
   Award,
-  Search
+  Search,
+  CheckCircle2,
+  AlertCircle,
+  ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
-import { cn } from '@/lib/utils';
 import { resumeOptimizationFeedback, type ResumeOptimizationFeedbackOutput } from '@/ai/flows/resume-optimization-feedback';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 export function ResumeOptimizer() {
   const [loading, setLoading] = useState(false);
@@ -36,6 +30,7 @@ export function ResumeOptimizer() {
   const [resumeText, setResumeText] = useState('');
   const [jobDescription, setJobDescription] = useState('');
   const [result, setResult] = useState<ResumeOptimizationFeedbackOutput | null>(null);
+  const { toast } = useToast();
 
   const runAnalysis = async () => {
     if (!resumeText) return;
@@ -47,8 +42,13 @@ export function ResumeOptimizer() {
         jobDescription: activeMode === 'ats' ? 'Standard software engineering ATS compliance check' : jobDescription,
       });
       setResult(response);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Analysis Failed",
+        description: error.message || "An error occurred while analyzing your resume.",
+      });
     } finally {
       setLoading(false);
     }
@@ -74,7 +74,6 @@ export function ResumeOptimizer() {
         </TabsList>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* INPUT PANEL */}
           <div className="lg:col-span-5 space-y-6">
             <Card className="bg-card/50 border-border/50">
               <CardHeader>
@@ -93,7 +92,6 @@ export function ResumeOptimizer() {
                     onChange={(e) => setResumeText(e.target.value)}
                   />
                 </div>
-
                 {activeMode === 'match' && (
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Target Job Description</label>
@@ -105,7 +103,6 @@ export function ResumeOptimizer() {
                     />
                   </div>
                 )}
-
                 <Button 
                   onClick={runAnalysis} 
                   disabled={loading || !resumeText || (activeMode === 'match' && !jobDescription)}
@@ -120,7 +117,6 @@ export function ResumeOptimizer() {
             </Card>
           </div>
 
-          {/* RESULTS PANEL */}
           <div className="lg:col-span-7">
             {!result ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-12 glass-morphism rounded-3xl border-dashed border-border min-h-[500px]">
@@ -130,7 +126,6 @@ export function ResumeOptimizer() {
               </div>
             ) : (
               <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-700 pb-10">
-                {/* Score Grid */}
                 <div className="grid grid-cols-2 gap-4">
                   <Card className="bg-white/5 border-border/50 text-center py-6">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">ATS Score</p>
@@ -153,10 +148,8 @@ export function ResumeOptimizer() {
                     ))}
                   </div>
                 </div>
-
                 <Card className="bg-card/50 border-border/50">
                   <CardContent className="p-6 space-y-8">
-                    {/* Skills & Keywords */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       <div className="space-y-4">
                         <h4 className="text-[10px] font-bold uppercase tracking-widest text-red-400 flex items-center gap-2">
@@ -177,49 +170,6 @@ export function ResumeOptimizer() {
                             <Badge key={i} variant="secondary" className="bg-amber-500/10 text-amber-400 border-amber-400/20">{s}</Badge>
                           ))}
                         </div>
-                      </div>
-                    </div>
-
-                    {/* Strengths & Red Flags */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-white/5">
-                      <div className="space-y-4">
-                        <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4" /> Top Strengths
-                        </h4>
-                        <ul className="space-y-2">
-                          {result.ats_analysis.strengths.slice(0, 4).map((s, i) => (
-                            <li key={i} className="text-xs text-muted-foreground flex gap-2">
-                              <span className="text-primary">•</span> {s}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="space-y-4">
-                        <h4 className="text-[10px] font-bold uppercase tracking-widest text-destructive flex items-center gap-2">
-                          <AlertCircle className="w-4 h-4" /> Red Flags
-                        </h4>
-                        <ul className="space-y-2">
-                          {result.ats_analysis.red_flags.map((rf, i) => (
-                            <li key={i} className="text-xs text-destructive/80 flex gap-2">
-                              <span className="text-destructive">!</span> {rf}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    {/* Recommendations */}
-                    <div className="pt-8 border-t border-white/5">
-                      <h4 className="text-[10px] font-bold uppercase tracking-widest text-green-400 flex items-center gap-2 mb-4">
-                        <Award className="w-4 h-4" /> Hiring Manager Suggestions
-                      </h4>
-                      <div className="grid gap-3">
-                        {result.improvements.resume_suggestions.map((rec, i) => (
-                          <div key={i} className="flex items-start gap-3 p-4 rounded-2xl bg-white/5 border border-white/5 group hover:bg-white/10 transition-colors">
-                            <ChevronRight className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
-                            <p className="text-xs text-foreground/90 leading-relaxed">{rec}</p>
-                          </div>
-                        ))}
                       </div>
                     </div>
                   </CardContent>

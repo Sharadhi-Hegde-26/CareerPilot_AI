@@ -12,7 +12,6 @@ import {
   TrendingUp, 
   Lightbulb,
   Zap,
-  ShieldAlert,
   Search,
   BookOpen,
   Database,
@@ -30,9 +29,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
 import { evaluateProject, type ProjectEvaluationFeedbackOutput } from '@/ai/flows/project-evaluation-feedback';
-import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 const projectSchema = z.object({
   projectName: z.string().min(2, "Project name is required"),
@@ -47,6 +45,7 @@ type ProjectFormData = z.infer<typeof projectSchema>;
 export function ProjectEvaluator() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ProjectEvaluationFeedbackOutput | null>(null);
+  const { toast } = useToast();
 
   const { register, handleSubmit, formState: { errors } } = useForm<ProjectFormData>({
     resolver: zodResolver(projectSchema),
@@ -62,7 +61,6 @@ export function ProjectEvaluator() {
   const onSubmit = async (data: ProjectFormData) => {
     setLoading(true);
     try {
-      // Clean up optional fields: convert empty strings to undefined so they are omitted/ignored by the backend schema
       const sanitizedData = {
         projectName: data.projectName,
         projectDescription: data.projectDescription,
@@ -73,8 +71,13 @@ export function ProjectEvaluator() {
 
       const response = await evaluateProject(sanitizedData);
       setResult(response);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Project evaluation failed:', error);
+      toast({
+        variant: "destructive",
+        title: "Evaluation Error",
+        description: error.message || "An unexpected error occurred.",
+      });
     } finally {
       setLoading(false);
     }
@@ -117,10 +120,10 @@ export function ProjectEvaluator() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Project Context / Code Snippets (Optional)</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Project Context (Optional)</label>
                   <Textarea 
                     {...register('projectDocumentation')} 
-                    placeholder="Paste architecture details, file structure, or key code snippets..." 
+                    placeholder="Paste architecture details or file structure..." 
                     className="min-h-[150px] bg-background/50 text-xs font-mono"
                   />
                 </div>
@@ -212,7 +215,6 @@ export function ProjectEvaluator() {
                   </TabsTrigger>
                 </TabsList>
 
-                {/* Analysis Tab */}
                 <TabsContent value="analysis" className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <Card className="bg-card/30 border-border/50">
@@ -276,7 +278,6 @@ export function ProjectEvaluator() {
                   </Card>
                 </TabsContent>
 
-                {/* Architecture Tab */}
                 <TabsContent value="architecture" className="space-y-6">
                   <Card className="bg-card/30 border-border/50">
                     <CardHeader>
@@ -290,7 +291,6 @@ export function ProjectEvaluator() {
                           {result.technicalInsights.architectureExplanation}
                         </p>
                       </div>
-
                       <div className="space-y-3">
                         <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                           <Database className="w-3 h-3" /> Database Optimization
@@ -303,30 +303,10 @@ export function ProjectEvaluator() {
                           ))}
                         </div>
                       </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
-                        <div className="space-y-2">
-                          <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                            <GitBranch className="w-3 h-3" /> Logic Flow
-                          </h4>
-                          <div className="p-3 rounded-lg bg-white/5 border border-white/5 font-mono text-[9px] text-primary/80 whitespace-pre-wrap">
-                            {result.technicalInsights.flowchartLogic}
-                          </div>
-                        </div>
-                        <div className="space-y-2">
-                          <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                            <Layers className="w-3 h-3" /> ER Relationships
-                          </h4>
-                          <div className="p-3 rounded-lg bg-white/5 border border-white/5 font-mono text-[9px] text-secondary/80 whitespace-pre-wrap">
-                            {result.technicalInsights.erDiagramLogic}
-                          </div>
-                        </div>
-                      </div>
                     </CardContent>
                   </Card>
                 </TabsContent>
 
-                {/* Viva Prep Tab */}
                 <TabsContent value="viva" className="space-y-6">
                   <Card className="bg-card/30 border-border/50">
                     <CardHeader>
@@ -342,28 +322,6 @@ export function ProjectEvaluator() {
                             <p className="text-xs text-muted-foreground italic">A: {v.answer}</p>
                           </div>
                         ))}
-                      </div>
-
-                      <div className="space-y-3 pt-6 border-t border-white/5">
-                        <h4 className="text-[10px] font-bold uppercase tracking-widest text-amber-400 flex items-center gap-2">
-                          <TrendingUp className="w-3 h-3" /> Predicted Stress Questions
-                        </h4>
-                        <ul className="space-y-2">
-                          {result.academicSupport.predictedExaminerQuestions.map((q, i) => (
-                            <li key={i} className="text-xs text-muted-foreground flex gap-2">
-                              <span className="text-amber-400">?</span> {q}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="pt-6 border-t border-white/5">
-                        <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary flex items-center gap-2 mb-3">
-                          <FileText className="w-3 h-3" /> Project Report Abstract
-                        </h4>
-                        <div className="p-4 rounded-xl bg-background/50 text-[10px] text-muted-foreground leading-relaxed italic">
-                          {result.academicSupport.projectReportSummary}
-                        </div>
                       </div>
                     </CardContent>
                   </Card>
