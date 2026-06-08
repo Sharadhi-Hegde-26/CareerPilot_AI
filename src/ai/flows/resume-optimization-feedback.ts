@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview An AI agent that provides tailored feedback and suggestions to optimize a resume for ATS compliance and a target job description.
+ * @fileOverview DevDNA ATS Evaluator - Strict Resume Analysis.
  *
  * - resumeOptimizationFeedback - A function that handles the resume optimization process.
  * - ResumeOptimizationFeedbackInput - The input type for the resumeOptimizationFeedback function.
@@ -17,10 +17,26 @@ const ResumeOptimizationFeedbackInputSchema = z.object({
 export type ResumeOptimizationFeedbackInput = z.infer<typeof ResumeOptimizationFeedbackInputSchema>;
 
 const ResumeOptimizationFeedbackOutputSchema = z.object({
-  overallScore: z.number().describe('An overall score for the resume (0-100) based on ATS compliance and job relevance.'),
-  generalFeedback: z.string().describe('General feedback on the resume, highlighting its strengths and weaknesses.'),
-  atsComplianceSuggestions: z.array(z.string()).describe('Specific suggestions to improve the resume for ATS (Applicant Tracking System) compliance.'),
-  jobSpecificSuggestions: z.array(z.string()).describe('Specific suggestions to tailor the resume content to the provided job description.'),
+  ats_analysis: z.object({
+    ats_score: z.number().min(0).max(100),
+    keyword_match: z.number().min(0).max(100),
+    skills_match: z.number().min(0).max(100),
+    experience_match: z.number().min(0).max(100),
+    project_relevance: z.number().min(0).max(100),
+    education_match: z.number().min(0).max(100),
+    formatting_score: z.number().min(0).max(100),
+    achievement_impact: z.number().min(0).max(100),
+    missing_keywords: z.array(z.string()),
+    missing_skills: z.array(z.string()),
+    weak_sections: z.array(z.string()),
+    red_flags: z.array(z.string()),
+    strengths: z.array(z.string()),
+  }),
+  improvements: z.object({
+    resume_mistakes: z.array(z.string()),
+    resume_suggestions: z.array(z.string()),
+    placement_readiness: z.enum(['Poor', 'Beginner', 'Intermediate', 'Job Ready', 'Industry Ready']),
+  }),
 });
 export type ResumeOptimizationFeedbackOutput = z.infer<typeof ResumeOptimizationFeedbackOutputSchema>;
 
@@ -32,17 +48,26 @@ const prompt = ai.definePrompt({
   name: 'resumeOptimizationPrompt',
   input: { schema: ResumeOptimizationFeedbackInputSchema },
   output: { schema: ResumeOptimizationFeedbackOutputSchema },
-  prompt: `You are an expert career coach and resume optimization specialist.
-Your task is to analyze a given resume against a specific job description and provide comprehensive feedback to optimize it for both ATS compliance and the target role.
+  prompt: `You are the DevDNA ATS Evaluator. Analyze the resume against the job description with extreme strictness.
 
-Critique the resume for:
-1.  **ATS Compliance**: Identify formatting, keywords, and structural issues that might hinder ATS parsing or ranking.
-2.  **Job Relevance**: Assess how well the resume's experience, skills, and achievements align with the job description's requirements.
-3.  **Overall Impact**: Provide general feedback on clarity, conciseness, and professionalism.
+ATS EVALUATION CRITERIA:
+1. ATS Score: Overall matching score.
+2. Keyword Match: Usage of industry terms.
+3. Skills Match: Core technical and soft skills.
+4. Experience Match: Years and relevance of roles.
+5. Project Relevance: Impact and technical depth.
+6. Education Match: Degrees and certifications.
+7. Formatting: Parser compatibility.
+8. Achievement Impact: Quantifiable results.
 
-Provide an overall score out of 100, general feedback, and specific, actionable suggestions for ATS compliance and tailoring to the job.
+ATS RULES:
+- Be extremely strict.
+- Do not award more than 85 ATS score unless exceptional.
+- Penalize keyword stuffing and generic descriptions.
+- Penalize missing quantifiable achievements.
+- Reward measurable impact and specific keywords.
 
-Resume:
+Resume Content:
 ---
 {{{resumeContent}}}
 ---
@@ -52,7 +77,7 @@ Job Description:
 {{{jobDescription}}}
 ---
 
-Carefully analyze and provide feedback in the specified JSON format. Ensure all sections are populated with relevant and detailed advice.`,
+Carefully analyze and provide feedback in the specified JSON format.`,
 });
 
 const resumeOptimizationFeedbackFlow = ai.defineFlow(
@@ -63,9 +88,7 @@ const resumeOptimizationFeedbackFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await prompt(input);
-    if (!output) {
-      throw new Error('Failed to get output from resume optimization prompt.');
-    }
+    if (!output) throw new Error('Failed to get output from ATS Evaluator.');
     return output;
   }
 );
