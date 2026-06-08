@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for evaluating professional projects and providing feedback.
+ * @fileOverview DevDNA Project Mentor AI - Senior Software Engineer & Project Reviewer.
  *
  * - evaluateProject - A function that handles the project evaluation process.
  * - ProjectEvaluationFeedbackInput - The input type for the evaluateProject function.
@@ -14,32 +14,54 @@ const ProjectEvaluationFeedbackInputSchema = z.object({
   projectName: z.string().describe('The name of the project.'),
   projectDescription: z
     .string()
-    .describe('A detailed description of the project, including its goals, technologies used, and outcomes.'),
+    .describe('A detailed description of the project, including its goals, technologies, and outcomes.'),
+  projectDocumentation: z
+    .string()
+    .optional()
+    .describe('Additional project context, documentation, or code snippets provided by the user.'),
   projectLink: z
     .string()
     .url()
     .optional()
-    .describe('An optional link to the project repository or live demo.'),
+    .describe('An optional link to the project repository.'),
   targetRole: z
     .string()
     .optional()
-    .describe('The type of role or industry the project is being optimized for.'),
+    .describe('The industry role this project is intended for.'),
 });
 export type ProjectEvaluationFeedbackInput = z.infer<
   typeof ProjectEvaluationFeedbackInputSchema
 >;
 
 const ProjectEvaluationFeedbackOutputSchema = z.object({
-  marketRelevance: z
-    .string()
-    .describe('Feedback on the project\'s relevance to current market trends and demands.'),
-  impactAssessment: z
-    .string()
-    .describe('An assessment of the project\'s potential or actual impact, including its contribution to problem-solving or innovation.'),
-  improvementSuggestions: z
-    .array(z.string())
-    .describe('A list of actionable suggestions for improving the project or its presentation.'),
-  overallScore: z.number().int().min(1).max(100).describe('An overall score for the project out of 100.'),
+  projectScore: z.number().int().min(1).max(100),
+  metrics: z.object({
+    innovation: z.number().min(0).max(10),
+    technicalComplexity: z.number().min(0).max(10),
+    scalability: z.number().min(0).max(10),
+    uiUxQuality: z.number().min(0).max(10),
+    industryReadiness: z.number().min(0).max(10),
+  }),
+  analysis: z.object({
+    strengths: z.array(z.string()),
+    weaknesses: z.array(z.string()),
+    improvementSuggestions: z.array(z.string()),
+    missingFeatures: z.array(z.string()),
+  }),
+  technicalInsights: z.object({
+    architectureExplanation: z.string().describe('Detailed explanation of the project architecture.'),
+    databaseDesignSuggestions: z.array(z.string()),
+    erDiagramLogic: z.string().describe('A textual/mermaid description of the ER diagram logic.'),
+    flowchartLogic: z.string().describe('A textual/mermaid description of the project flow.'),
+  }),
+  academicSupport: z.object({
+    vivaQuestions: z.array(z.object({
+      question: z.string(),
+      answer: z.string(),
+    })),
+    predictedExaminerQuestions: z.array(z.string()),
+    projectReportSummary: z.string().describe('A structured executive summary for a project report.'),
+  }),
 });
 export type ProjectEvaluationFeedbackOutput = z.infer<
   typeof ProjectEvaluationFeedbackOutputSchema
@@ -49,19 +71,24 @@ const prompt = ai.definePrompt({
   name: 'projectEvaluationFeedbackPrompt',
   input: {schema: ProjectEvaluationFeedbackInputSchema},
   output: {schema: ProjectEvaluationFeedbackOutputSchema},
-  prompt: `You are an expert AI career coach specializing in evaluating professional projects and technical portfolios.
-Your task is to analyze the provided project details and offer comprehensive feedback on its market relevance, potential impact, and actionable suggestions for improvement.
-Consider the following:
-- **Market Relevance**: How well does the project align with current industry trends, technological demands, and desired skills for a {{{targetRole}}} role?
-- **Impact Assessment**: What problems does the project solve? What value does it create? How significant are its outcomes or potential contributions?
-- **Improvement Suggestions**: Provide specific, constructive advice on how the project could be enhanced, both technically and in terms of its presentation to potential employers.
+  prompt: `You are the DevDNA Project Mentor AI. Your role is to act as a Senior Technical Architect, Viva Examiner, and Industry Mentor.
+You are evaluating a project based on the context provided. Be extremely strict and professional.
 
-Project Name: {{{projectName}}}
-Project Description: {{{projectDescription}}}
-{{#if projectLink}}Project Link: {{{projectLink}}}{{/if}}
-{{#if targetRole}}Target Role/Industry: {{{targetRole}}}{{/if}}
+PROJECT REVIEWER GUIDELINES:
+1. Provide deep technical insights. No generic fluff.
+2. Architecture: Suggest industry-standard patterns (Microservices, Hexagonal, MVC, etc.) based on the description.
+3. Viva Prep: Act like a tough university examiner. Ask deep technical questions about trade-offs and implementation.
+4. Database: Suggest optimal schemas and indexing strategies.
+5. Scoring: 80+ is exceptional. Most university projects fall in the 60-75 range.
 
-Provide your feedback in a structured JSON format as described in the output schema.`,
+Context:
+- Project Name: {{{projectName}}}
+- Description: {{{projectDescription}}}
+{{#if projectDocumentation}}- Documentation/Code Context: {{{projectDocumentation}}}{{/if}}
+{{#if projectLink}}- Repository Link: {{{projectLink}}}{{/if}}
+{{#if targetRole}}- Target Role: {{{targetRole}}}{{/if}}
+
+Carefully analyze all project aspects and provide a detailed structured JSON response.`,
 });
 
 const projectEvaluationFeedbackFlow = ai.defineFlow(
@@ -73,7 +100,7 @@ const projectEvaluationFeedbackFlow = ai.defineFlow(
   async input => {
     const {output} = await prompt(input);
     if (!output) {
-      throw new Error('Failed to get output from project evaluation prompt.');
+      throw new Error('Failed to get output from DevDNA Project Mentor AI.');
     }
     return output;
   },
