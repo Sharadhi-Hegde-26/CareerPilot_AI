@@ -37,9 +37,9 @@ import { cn } from '@/lib/utils';
 const projectSchema = z.object({
   projectName: z.string().min(2, "Project name is required"),
   projectDescription: z.string().min(20, "Please provide a detailed description"),
-  projectDocumentation: z.string().optional(),
+  projectDocumentation: z.string().optional().or(z.literal("")),
   projectLink: z.string().url("Must be a valid URL").optional().or(z.literal("")),
-  targetRole: z.string().optional(),
+  targetRole: z.string().optional().or(z.literal("")),
 });
 
 type ProjectFormData = z.infer<typeof projectSchema>;
@@ -49,16 +49,32 @@ export function ProjectEvaluator() {
   const [result, setResult] = useState<ProjectEvaluationFeedbackOutput | null>(null);
 
   const { register, handleSubmit, formState: { errors } } = useForm<ProjectFormData>({
-    resolver: zodResolver(projectSchema)
+    resolver: zodResolver(projectSchema),
+    defaultValues: {
+      projectName: '',
+      projectDescription: '',
+      projectDocumentation: '',
+      projectLink: '',
+      targetRole: '',
+    }
   });
 
   const onSubmit = async (data: ProjectFormData) => {
     setLoading(true);
     try {
-      const response = await evaluateProject(data);
+      // Clean up optional fields: convert empty strings to undefined so they are omitted/ignored by the backend schema
+      const sanitizedData = {
+        projectName: data.projectName,
+        projectDescription: data.projectDescription,
+        projectDocumentation: data.projectDocumentation?.trim() === "" ? undefined : data.projectDocumentation,
+        projectLink: data.projectLink?.trim() === "" ? undefined : data.projectLink,
+        targetRole: data.targetRole?.trim() === "" ? undefined : data.targetRole,
+      };
+
+      const response = await evaluateProject(sanitizedData);
       setResult(response);
     } catch (error) {
-      console.error(error);
+      console.error('Project evaluation failed:', error);
     } finally {
       setLoading(false);
     }
@@ -111,11 +127,12 @@ export function ProjectEvaluator() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Repo Link</label>
-                    <Input {...register('projectLink')} placeholder="GitHub URL" className="bg-background/50" />
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Repo Link (Optional)</label>
+                    <Input {...register('projectLink')} placeholder="https://github.com/user/repo" className="bg-background/50" />
+                    {errors.projectLink && <p className="text-xs text-destructive">{errors.projectLink.message}</p>}
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Target Role</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Target Role (Optional)</label>
                     <Input {...register('targetRole')} placeholder="Architect, Backend..." className="bg-background/50" />
                   </div>
                 </div>

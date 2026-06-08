@@ -18,15 +18,17 @@ const ProjectEvaluationFeedbackInputSchema = z.object({
   projectDocumentation: z
     .string()
     .optional()
+    .nullable()
     .describe('Additional project context, documentation, or code snippets provided by the user.'),
   projectLink: z
     .string()
-    .url()
     .optional()
+    .nullable()
     .describe('An optional link to the project repository.'),
   targetRole: z
     .string()
     .optional()
+    .nullable()
     .describe('The industry role this project is intended for.'),
 });
 export type ProjectEvaluationFeedbackInput = z.infer<
