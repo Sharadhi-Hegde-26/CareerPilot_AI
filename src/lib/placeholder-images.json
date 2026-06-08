@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-ai",
+      "description": "Abstract AI networking nodes",
+      "imageUrl": "https://picsum.photos/seed/career-ai/1200/800",
+      "imageHint": "AI technology nodes"
+    },
+    {
+      "id": "avatar-user",
+      "description": "Professional profile avatar",
+      "imageUrl": "https://picsum.photos/seed/professional/100/100",
+      "imageHint": "professional person"
+    }
+  ]
 }
