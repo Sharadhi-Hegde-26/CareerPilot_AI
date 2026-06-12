@@ -14,7 +14,10 @@ import {
   Zap,
   CheckCircle2,
   Volume2,
-  AlertCircle
+  AlertCircle,
+  XCircle,
+  Lightbulb,
+  Target
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,6 +39,14 @@ const QUESTION_BANK = [
   "Describe the concept of REST APIs and status codes.",
   "How do you optimize a website's performance?"
 ];
+
+const IDEAL_ANSWERS: Record<string, string> = {
+  "What is overfitting in machine learning and how can you prevent it?": "Overfitting occurs when a model learns the training data too well, capturing noise and details that don't generalize to new data. You prevent it using techniques like cross-validation, regularization (L1/L2), pruning in decision trees, adding more training data, or using dropout layers in neural networks. A balanced model should have low bias and low variance.",
+  "Explain the difference between SQL and NoSQL databases.": "SQL databases are relational, table-based, and use structured query language with a predefined schema (e.g., PostgreSQL). They are best for complex queries and ACID compliance. NoSQL databases are non-relational, document or key-value based (e.g., MongoDB), and have dynamic schemas. They excel in scalability and handling unstructured data.",
+  "What are React hooks and why do we use them?": "React hooks (like useState, useEffect) are functions that let you 'hook into' React state and lifecycle features from functional components. We use them because they allow for better logic reuse without the complexity of class components, higher-order components, or render props. They make code cleaner and more readable.",
+  "Describe the concept of REST APIs and status codes.": "REST (Representational State Transfer) is an architectural style for networked applications using HTTP. Key principles include statelessness and resource-based URLs. Status codes indicate the result: 200 (OK), 201 (Created), 400 (Bad Request), 401 (Unauthorized), 404 (Not Found), and 500 (Internal Server Error).",
+  "How do you optimize a website's performance?": "Optimization involves reducing bundle sizes via code splitting/tree shaking, optimizing images (WebP, lazy loading), utilizing CDN for static assets, implementing browser caching, minimizing HTTP requests, and optimizing critical rendering paths (deferring non-essential JS)."
+};
 
 export function InterviewCoach() {
   const [loading, setLoading] = useState(false);
@@ -59,7 +70,6 @@ export function InterviewCoach() {
     }
   }, [messages, loading]);
 
-  // Speech Recognition Setup
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SpeechRecognition) {
@@ -77,11 +87,6 @@ export function InterviewCoach() {
 
       recognitionRef.current.onerror = (event: any) => {
         console.error('Speech recognition error', event.error);
-        toast({
-          variant: "destructive",
-          title: "Speech Recognition Error",
-          description: "Could not transcribe your voice. Please try again.",
-        });
       };
     }
   }, []);
@@ -119,7 +124,7 @@ export function InterviewCoach() {
       toast({
         variant: "destructive",
         title: "Microphone Access Denied",
-        description: "Please enable microphone access in your browser settings.",
+        description: "Please enable microphone access to practice voice interviews.",
       });
     }
   };
@@ -133,6 +138,7 @@ export function InterviewCoach() {
   const handleSubmit = () => {
     if (!transcript.trim() || loading) return;
 
+    const currentQuestion = QUESTION_BANK[qIndex];
     const userMsg = transcript;
     const currentAudio = audioUrl;
     setMessages(prev => [...prev, { role: 'user', content: userMsg, audioUrl: currentAudio || undefined }]);
@@ -140,29 +146,83 @@ export function InterviewCoach() {
     setAudioUrl(null);
     setTranscript('');
 
-    // Local Analysis logic
+    // STRICT FAANG EVALUATION LOGIC
     setTimeout(() => {
-      const nextIdx = qIndex + 1;
-      const isEnd = nextIdx >= QUESTION_BANK.length;
+      const words = userMsg.trim().split(/\s+/);
+      const wordCount = words.length;
+      const lowerAnswer = userMsg.toLowerCase();
       
+      let techScore = 0;
+      let commScore = 0;
+      let confScore = 70;
+      let strengths = [];
+      let weaknesses = [];
+      let missing = [];
+
+      // Scoring Tiers
+      if (wordCount < 10) {
+        techScore = 15;
+        commScore = 20;
+        weaknesses.push("Answer is too brief (less than 10 words)");
+      } else if (wordCount < 30) {
+        techScore = 45;
+        commScore = 50;
+        weaknesses.push("Lacks sufficient detail for a senior-level role");
+      } else {
+        techScore = 75;
+        commScore = 80;
+        strengths.push("Good length and structural flow");
+      }
+
+      // Keyword Verification (Strict)
+      const questionKeywords: Record<string, string[]> = {
+        "overfitting": ["generalize", "noise", "regularization", "dropout", "variance"],
+        "sql": ["relational", "schema", "acid", "postgres", "queries"],
+        "hooks": ["functional", "state", "lifecycle", "reuse", "cleaner"],
+        "rest": ["stateless", "http", "resource", "urls", "status"],
+        "optimize": ["splitting", "cdn", "caching", "bundle", "requests"]
+      };
+
+      const category = Object.keys(questionKeywords).find(k => currentQuestion.toLowerCase().includes(k)) || "";
+      const matchedKeywords = questionKeywords[category]?.filter(k => lowerAnswer.includes(k)) || [];
+      
+      techScore = Math.min(techScore + (matchedKeywords.length * 5), 92);
+      if (matchedKeywords.length > 3) strengths.push("Strong use of technical terminology");
+      if (matchedKeywords.length < 2) weaknesses.push("Missing core technical concepts");
+
+      // Confidence Penalties
+      const fillers = ["um", "uh", "like", "basically", "actually", "you know"];
+      const foundFillers = fillers.filter(f => lowerAnswer.includes(f));
+      confScore -= foundFillers.length * 5;
+      if (foundFillers.length > 2) weaknesses.push("Excessive use of filler words");
+
+      const overall = Math.floor((techScore + commScore + confScore) / 3);
+      let verdict = 'Poor';
+      if (overall > 85) verdict = 'Excellent';
+      else if (overall > 70) verdict = 'Good';
+      else if (overall > 50) verdict = 'Average';
+
       const analysis = {
-        technical_accuracy: 82,
-        communication: 75,
-        grammar: 88,
-        confidence: 80,
-        vocabulary: 72,
-        relevance: 90,
-        overall_score: 79
+        technical_accuracy: techScore,
+        communication: commScore,
+        confidence: confScore,
+        overall_score: overall,
+        verdict,
+        strengths: strengths.slice(0, 3),
+        weaknesses: weaknesses.slice(0, 3),
+        missing: ["Real-world application example", "Edge-case handling"],
+        ideal: IDEAL_ANSWERS[currentQuestion]
       };
 
       setMessages(prev => {
         const updated = [...prev];
-        const lastUserIdx = updated.length - 1;
-        updated[lastUserIdx] = { ...updated[lastUserIdx], analysis };
+        const lastIdx = updated.length - 1;
+        updated[lastIdx] = { ...updated[lastIdx], analysis };
         
-        if (isEnd) {
+        const nextIdx = qIndex + 1;
+        if (nextIdx >= QUESTION_BANK.length) {
           setCompleted(true);
-          return [...updated, { role: 'ai', content: "Interview Session Complete. Excellent effort! You showed high technical accuracy but could improve your vocabulary and confidence markers." }];
+          return [...updated, { role: 'ai', content: "Interview cycle complete. I've analyzed your performance through the lens of a FAANG lead. Review your metrics and the ideal answers provided." }];
         }
         
         setQIndex(nextIdx);
@@ -177,24 +237,25 @@ export function InterviewCoach() {
     return (
       <div className="max-w-3xl mx-auto py-12 text-center space-y-8 animate-in fade-in duration-500">
         <div className="w-20 h-20 rounded-3xl bg-primary/10 flex items-center justify-center mx-auto glow-lavender border border-primary/20">
-          <Mic2 className="w-10 h-10 text-primary" />
+          <Target className="w-10 h-10 text-primary" />
         </div>
         <div className="space-y-4">
-          <h2 className="text-4xl font-headline font-bold">Mock Interview Coach</h2>
-          <p className="text-muted-foreground text-lg">Master your technical interviews with voice-based practice and AI insights.</p>
+          <h2 className="text-4xl font-headline font-bold">FAANG Interview Mentor</h2>
+          <p className="text-muted-foreground text-lg">Strict FAANG-level evaluation. No inflated scores. Only high-stakes feedback.</p>
         </div>
         <Button onClick={startInterview} className="w-full max-w-md bg-primary text-background font-bold py-6 rounded-xl text-lg group">
-          <Zap className="mr-2 h-5 w-5 group-hover:animate-pulse" /> Start Voice Session
+          <Zap className="mr-2 h-5 w-5 group-hover:animate-pulse" /> Begin Mock Session
         </Button>
       </div>
     );
   }
 
-  const lastAnalysis = messages.findLast(m => m.analysis)?.analysis;
+  const lastMsgWithAnalysis = messages.findLast(m => m.analysis);
+  const lastAnalysis = lastMsgWithAnalysis?.analysis;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-[calc(100vh-12rem)]">
-      <div className="lg:col-span-8 flex flex-col gap-4">
+      <div className="lg:col-span-7 flex flex-col gap-4">
         <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-8 pr-4 custom-scrollbar pb-10">
           {messages.map((m, i) => (
             <div key={i} className={cn("flex gap-4", m.role === 'user' ? "flex-row-reverse" : "flex-row")}>
@@ -205,13 +266,6 @@ export function InterviewCoach() {
                 <div className={cn("p-5 rounded-2xl text-sm leading-relaxed shadow-sm", m.role === 'ai' ? "bg-card border border-border" : "bg-primary text-background font-medium")}>
                   {m.content}
                 </div>
-                {m.audioUrl && (
-                  <div className="flex items-center gap-2 mt-1">
-                    <Button variant="secondary" size="sm" className="h-8 rounded-full px-3 text-[10px]" onClick={() => new Audio(m.audioUrl).play()}>
-                      <Play className="w-3 h-3 mr-1" /> Replay Voice
-                    </Button>
-                  </div>
-                )}
               </div>
             </div>
           ))}
@@ -220,7 +274,7 @@ export function InterviewCoach() {
               <div className="w-10 h-10 rounded-xl bg-card border border-border text-primary flex items-center justify-center animate-pulse"><Bot className="w-6 h-6" /></div>
               <div className="bg-card p-4 rounded-2xl border border-border flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                <span className="text-xs text-muted-foreground">Evaluating your response...</span>
+                <span className="text-xs text-muted-foreground">Strict Recruiter Evaluation...</span>
               </div>
             </div>
           )}
@@ -231,22 +285,18 @@ export function InterviewCoach() {
             <div className="flex flex-col items-center justify-center space-y-6">
               {isRecording ? (
                 <div className="flex flex-col items-center gap-4">
-                  <div className="w-20 h-20 rounded-full bg-red-500/10 flex items-center justify-center animate-pulse relative">
+                  <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center animate-pulse relative">
                     <div className="absolute inset-0 rounded-full border-4 border-red-500/20 scale-150 animate-ping" />
-                    <Mic2 className="w-10 h-10 text-red-500" />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-bold text-red-500 animate-pulse">Recording Answer...</p>
-                    <p className="text-xs text-muted-foreground mt-1">Speak clearly into your microphone</p>
+                    <Mic2 className="w-8 h-8 text-red-500" />
                   </div>
                   <Button variant="destructive" size="lg" onClick={stopRecording} className="rounded-full px-8 py-6">
-                    <Square className="w-5 h-5 mr-2" /> Stop Recording
+                    <Square className="w-5 h-5 mr-2" /> Finish Answer
                   </Button>
                 </div>
               ) : (
                 <div className="w-full flex flex-col items-center gap-4">
                   {!audioUrl ? (
-                    <Button onClick={startRecording} className="w-20 h-20 rounded-full bg-primary text-background hover:scale-105 transition-transform">
+                    <Button onClick={startRecording} className="w-20 h-20 rounded-full bg-primary text-background hover:scale-105 transition-transform shadow-xl shadow-primary/20">
                       <Mic2 className="w-10 h-10" />
                     </Button>
                   ) : (
@@ -255,20 +305,19 @@ export function InterviewCoach() {
                         <p className="text-[10px] font-bold uppercase text-muted-foreground mb-2 flex items-center gap-1">
                           <Volume2 className="w-3 h-3" /> Transcript Review
                         </p>
-                        <p className="text-sm text-foreground/90 italic">"{transcript}"</p>
-                        <audio src={audioUrl} controls className="w-full mt-4 h-8" />
+                        <p className="text-sm text-foreground/90 italic">"{transcript || 'No transcript generated.'}"</p>
                       </div>
                       <div className="flex gap-3">
                         <Button variant="outline" onClick={() => { setAudioUrl(null); setTranscript(''); }} className="flex-1 rounded-xl py-6 border-dashed border-primary/30">
                           <RefreshCcw className="w-4 h-4 mr-2" /> Re-record
                         </Button>
-                        <Button onClick={handleSubmit} className="flex-2 px-12 py-6 rounded-xl bg-primary text-background font-bold shadow-lg shadow-primary/10">
-                          Analyze Voice Response
+                        <Button onClick={handleSubmit} className="flex-2 px-12 py-6 rounded-xl bg-primary text-background font-bold">
+                          Submit to Recruiter
                         </Button>
                       </div>
                     </div>
                   )}
-                  {!audioUrl && <p className="text-xs text-muted-foreground">Click the mic to start recording your response</p>}
+                  {!audioUrl && <p className="text-xs text-muted-foreground">Click the mic to record your answer</p>}
                 </div>
               )}
             </div>
@@ -276,54 +325,68 @@ export function InterviewCoach() {
         )}
       </div>
 
-      <div className="lg:col-span-4 space-y-6">
+      <div className="lg:col-span-5 space-y-6">
         <Card className="bg-card/50 border-border/50">
-          <CardHeader><CardTitle className="text-lg font-headline flex items-center gap-2"><Award className="w-5 h-5 text-amber-400" /> Session Summary</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg font-headline flex items-center gap-2"><Award className="w-5 h-5 text-amber-400" /> FAANG Audit</CardTitle></CardHeader>
           <CardContent className="space-y-6">
-            <div className="text-center p-6 rounded-2xl bg-white/5 border border-white/10">
-              <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-1">Expert Ready Score</p>
-              <p className="text-5xl font-bold text-primary">{lastAnalysis?.overall_score ?? 0}%</p>
-            </div>
             {lastAnalysis ? (
-               <div className="space-y-4">
-                 <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] uppercase font-bold text-muted-foreground">
-                      <span>Technical</span>
-                      <span>{lastAnalysis.technical_accuracy}%</span>
-                    </div>
-                    <Progress value={lastAnalysis.technical_accuracy} className="h-1 bg-white/5" />
-                 </div>
-                 <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] uppercase font-bold text-muted-foreground">
-                      <span>Communication</span>
-                      <span>{lastAnalysis.communication}%</span>
-                    </div>
-                    <Progress value={lastAnalysis.communication} className="h-1 bg-white/5" />
-                 </div>
-                 <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] uppercase font-bold text-muted-foreground">
-                      <span>Confidence</span>
-                      <span>{lastAnalysis.confidence}%</span>
-                    </div>
-                    <Progress value={lastAnalysis.confidence} className="h-1 bg-white/5" />
-                 </div>
-                 <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] uppercase font-bold text-muted-foreground">
-                      <span>Relevance</span>
-                      <span>{lastAnalysis.relevance}%</span>
-                    </div>
-                    <Progress value={lastAnalysis.relevance} className="h-1 bg-white/5" />
-                 </div>
-               </div>
+              <div className="space-y-6 animate-in fade-in duration-500">
+                <div className="text-center p-6 rounded-2xl bg-white/5 border border-white/10 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 p-2">
+                    <Badge variant="outline" className={cn(
+                      "text-[10px] font-black uppercase",
+                      lastAnalysis.verdict === 'Excellent' ? "text-green-500 border-green-500/30" :
+                      lastAnalysis.verdict === 'Good' ? "text-primary border-primary/30" : "text-amber-500 border-amber-500/30"
+                    )}>{lastAnalysis.verdict}</Badge>
+                  </div>
+                  <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-1">Recruiter Ready Score</p>
+                  <p className="text-5xl font-bold text-primary">{lastAnalysis.overall_score}%</p>
+                </div>
+
+                <div className="space-y-4">
+                   <div className="space-y-1">
+                      <div className="flex justify-between text-[10px] uppercase font-bold text-muted-foreground"><span>Technical Accuracy</span><span>{lastAnalysis.technical_accuracy}%</span></div>
+                      <Progress value={lastAnalysis.technical_accuracy} className="h-1 bg-white/5" />
+                   </div>
+                   <div className="space-y-1">
+                      <div className="flex justify-between text-[10px] uppercase font-bold text-muted-foreground"><span>Communication</span><span>{lastAnalysis.communication}%</span></div>
+                      <Progress value={lastAnalysis.communication} className="h-1 bg-white/5" />
+                   </div>
+                   <div className="space-y-1">
+                      <div className="flex justify-between text-[10px] uppercase font-bold text-muted-foreground"><span>Confidence</span><span>{lastAnalysis.confidence}%</span></div>
+                      <Progress value={lastAnalysis.confidence} className="h-1 bg-white/5" />
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <p className="text-[10px] font-bold uppercase text-red-400 flex items-center gap-1"><XCircle className="w-3 h-3" /> Weaknesses</p>
+                    {lastAnalysis.weaknesses.map((w: string, i: number) => (
+                      <p key={i} className="text-[10px] text-muted-foreground">• {w}</p>
+                    ))}
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-[10px] font-bold uppercase text-green-400 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Strengths</p>
+                    {lastAnalysis.strengths.map((s: string, i: number) => (
+                      <p key={i} className="text-[10px] text-muted-foreground">• {s}</p>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-primary/5 border border-primary/10">
+                  <p className="text-[10px] font-bold uppercase text-primary mb-2 flex items-center gap-1"><Lightbulb className="w-3 h-3" /> Ideal Answer Reference</p>
+                  <p className="text-[11px] text-foreground/80 leading-relaxed italic">"{lastAnalysis.ideal}"</p>
+                </div>
+              </div>
             ) : (
               <div className="flex flex-col items-center justify-center p-10 opacity-30 text-center">
                 <AlertCircle className="w-10 h-10 mb-2" />
-                <p className="text-xs">No analysis available yet. Complete a response to see metrics.</p>
+                <p className="text-xs">Provide an answer to start the FAANG audit.</p>
               </div>
             )}
           </CardContent>
         </Card>
-        {completed && <Button onClick={() => window.location.reload()} variant="outline" className="w-full rounded-xl py-6 border-dashed border-primary/30 text-primary"><RefreshCcw className="mr-2 w-4 h-4" /> Reset Interview Session</Button>}
+        {completed && <Button onClick={() => window.location.reload()} variant="outline" className="w-full rounded-xl py-6 border-dashed border-primary/30 text-primary"><RefreshCcw className="mr-2 w-4 h-4" /> Start New Session</Button>}
       </div>
     </div>
   );
