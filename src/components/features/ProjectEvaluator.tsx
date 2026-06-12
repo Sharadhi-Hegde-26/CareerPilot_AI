@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,28 +12,20 @@ import {
   Target,
   Search,
   Layers,
-  MessageSquare,
   CheckCircle2,
-  AlertTriangle,
   ShieldAlert,
-  Code2,
   Rocket,
-  ArrowRight,
-  Bot,
-  User,
   XCircle,
-  TrendingUp,
   Info
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { projectChat } from '@/ai/flows/project-chat';
 
 const projectSchema = z.object({
   projectName: z.string().min(2, "Project name is required"),
@@ -44,11 +36,6 @@ const projectSchema = z.object({
 });
 
 type ProjectFormData = z.infer<typeof projectSchema>;
-
-interface ChatMessage {
-  role: 'ai' | 'user';
-  content: string;
-}
 
 function evaluateProjectCareerSwarm(data: ProjectFormData) {
   const desc = data.projectDescription.toLowerCase();
@@ -108,21 +95,13 @@ function evaluateProjectCareerSwarm(data: ProjectFormData) {
 
 export function ProjectEvaluator() {
   const [loading, setLoading] = useState(false);
-  const [chatLoading, setChatLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
-  const [chat, setChat] = useState<ChatMessage[]>([]);
-  const [userQuery, setUserQuery] = useState('');
   const [formData, setFormData] = useState<ProjectFormData | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const { register, handleSubmit, formState: { errors } } = useForm<ProjectFormData>({
     resolver: zodResolver(projectSchema)
   });
-
-  useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [chat]);
 
   const onSubmit = async (data: ProjectFormData) => {
     setLoading(true);
@@ -130,40 +109,12 @@ export function ProjectEvaluator() {
     setTimeout(() => {
       const evaluation = evaluateProjectCareerSwarm(data);
       setResult(evaluation);
-      setChat([
-        { role: 'ai', content: `Project evaluated. Verdict: ${evaluation.verdict}. My neural network is active. Ask me anything about your architecture, scaling, or database design.` }
-      ]);
       setLoading(false);
-    }, 1500);
-  };
-
-  const handleSendMessage = async () => {
-    if (!userQuery.trim() || !result || !formData || chatLoading) return;
-    
-    const message = userQuery;
-    setChat(prev => [...prev, { role: 'user', content: message }]);
-    setUserQuery('');
-    setChatLoading(true);
-
-    try {
-      const aiResponse = await projectChat({
-        projectName: formData.projectName,
-        projectDescription: formData.projectDescription,
-        history: chat,
-        message: message,
-      });
-
-      setChat(prev => [...prev, { role: 'ai', content: aiResponse }]);
-    } catch (error) {
       toast({
-        variant: "destructive",
-        title: "Connection Error",
-        description: "Failed to reach CareerSwarm AI. Falling back to local logic.",
+        title: "Audit Complete",
+        description: "Your project has been critically analyzed by CareerSwarm.",
       });
-      setChat(prev => [...prev, { role: 'ai', content: "I encountered an error. Please ensure your Gemini API key is valid." }]);
-    } finally {
-      setChatLoading(false);
-    }
+    }, 1500);
   };
 
   return (
@@ -187,10 +138,16 @@ export function ProjectEvaluator() {
                 <div className="space-y-2">
                   <label className="text-[10px] font-bold uppercase text-muted-foreground">Project Name</label>
                   <Input {...register('projectName')} placeholder="e.g. AI Logistics Hub" className="bg-background/50" />
+                  {errors.projectName && <p className="text-[10px] text-destructive">{errors.projectName.message}</p>}
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-bold uppercase text-muted-foreground">Description</label>
                   <Textarea {...register('projectDescription')} placeholder="Details on innovation and logic..." className="min-h-[120px] bg-background/50" />
+                  {errors.projectDescription && <p className="text-[10px] text-destructive">{errors.projectDescription.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold uppercase text-muted-foreground">Target Role (Optional)</label>
+                  <Input {...register('targetRole')} placeholder="e.g. Fullstack Engineer" className="bg-background/50" />
                 </div>
                 <Button type="submit" disabled={loading} className="w-full bg-primary text-background font-bold py-6 rounded-xl">
                   {loading ? <Loader2 className="animate-spin mr-2 h-5 w-5" /> : "Run Critical Audit"}
@@ -234,10 +191,9 @@ export function ProjectEvaluator() {
               </Card>
 
               <Tabs defaultValue="flaws" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 bg-muted/50 p-1 mb-6">
+                <TabsList className="grid w-full grid-cols-2 bg-muted/50 p-1 mb-6">
                   <TabsTrigger value="flaws">Weaknesses First</TabsTrigger>
                   <TabsTrigger value="strengths">Strengths</TabsTrigger>
-                  <TabsTrigger value="discussion">Discussion</TabsTrigger>
                 </TabsList>
                 <TabsContent value="flaws" className="space-y-6">
                   <Card className="bg-card/30 border-border/50">
@@ -254,43 +210,15 @@ export function ProjectEvaluator() {
                     <CardHeader><CardTitle className="text-sm font-bold uppercase text-primary flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> Valid Strengths</CardTitle></CardHeader>
                     <CardContent><ul className="space-y-3">{result.strengths.map((s: string, i: number) => (<li key={i} className="text-xs text-muted-foreground flex gap-2"><span className="text-primary font-bold">•</span> {s}</li>))}</ul></CardContent>
                   </Card>
-                </TabsContent>
-                <TabsContent value="discussion">
-                  <Card className="bg-card/30 border-border/50 h-[400px] flex flex-col">
-                    <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden p-4">
-                      <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-4 pr-2 custom-scrollbar">
-                        {chat.map((msg, i) => (
-                          <div key={i} className={cn("flex gap-3", msg.role === 'user' ? "flex-row-reverse" : "flex-row")}>
-                            <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border", msg.role === 'ai' ? "bg-card border-border text-primary" : "bg-primary text-background")}>
-                              {msg.role === 'ai' ? <Bot className="w-5 h-5" /> : <User className="w-5 h-5" />}
-                            </div>
-                            <div className={cn("p-3 rounded-2xl text-xs max-w-[80%]", msg.role === 'ai' ? "bg-white/5 border border-white/5" : "bg-primary text-background font-medium")}>{msg.content}</div>
-                          </div>
+                  <Card className="bg-card/30 border-border/50 mt-6">
+                    <CardHeader><CardTitle className="text-sm font-bold uppercase text-primary flex items-center gap-2"><Rocket className="w-4 h-4" /> Suggested Tech</CardTitle></CardHeader>
+                    <CardContent>
+                      <div className="flex flex-wrap gap-2">
+                        {result.techStack.map((tech: string, i: number) => (
+                          <Badge key={i} variant="secondary" className="capitalize">{tech}</Badge>
                         ))}
-                        {chatLoading && (
-                          <div className="flex gap-3">
-                            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-card border border-border text-primary animate-pulse">
-                              <Bot className="w-5 h-5" />
-                            </div>
-                            <div className="p-3 rounded-2xl text-xs bg-white/5 border border-white/5 flex items-center gap-2">
-                              <Loader2 className="w-3 h-3 animate-spin" /> Thinking...
-                            </div>
-                          </div>
-                        )}
                       </div>
-                      <div className="flex gap-2 pt-4 border-t border-white/5">
-                        <Input 
-                          placeholder="Ask architecture follow-ups..." 
-                          value={userQuery} 
-                          onChange={(e) => setUserQuery(e.target.value)} 
-                          onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} 
-                          className="bg-background/50 h-10 text-xs"
-                          disabled={chatLoading}
-                        />
-                        <Button size="icon" onClick={handleSendMessage} className="h-10 w-10" disabled={chatLoading}>
-                          <ArrowRight className="w-4 h-4" />
-                        </Button>
-                      </div>
+                      <p className="text-xs text-muted-foreground mt-4 italic">{result.futureScope}</p>
                     </CardContent>
                   </Card>
                 </TabsContent>
