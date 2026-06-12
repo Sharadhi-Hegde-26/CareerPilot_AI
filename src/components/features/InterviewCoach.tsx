@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -79,18 +78,26 @@ export function InterviewCoach() {
       recognitionRef.current.interimResults = true;
       
       recognitionRef.current.onresult = (event: any) => {
-        let currentTranscript = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          currentTranscript += event.results[i][0].transcript;
+        let fullTranscript = '';
+        // Iterate through all results to build the complete text history
+        for (let i = 0; i < event.results.length; i++) {
+          fullTranscript += event.results[i][0].transcript;
         }
-        setTranscript(currentTranscript);
+        setTranscript(fullTranscript);
       };
 
       recognitionRef.current.onerror = (event: any) => {
         console.error('Speech recognition error', event.error);
+        if (event.error === 'no-speech') {
+          // Keep recording but notify user
+          toast({
+            title: "Microphone Silent",
+            description: "No speech detected. Please speak up.",
+          });
+        }
       };
     }
-  }, []);
+  }, [toast]);
 
   const startInterview = () => {
     setLoading(true);
@@ -109,7 +116,9 @@ export function InterviewCoach() {
       setTranscript('');
 
       mediaRecorderRef.current.ondataavailable = (event) => {
-        audioChunksRef.current.push(event.data);
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
       };
 
       mediaRecorderRef.current.onstop = () => {
@@ -131,8 +140,12 @@ export function InterviewCoach() {
   };
 
   const stopRecording = () => {
-    mediaRecorderRef.current?.stop();
-    recognitionRef.current?.stop();
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+    }
     setIsRecording(false);
   };
 
@@ -300,6 +313,7 @@ export function InterviewCoach() {
                   <Button variant="destructive" size="lg" onClick={stopRecording} className="rounded-full px-8 py-6">
                     <Square className="w-5 h-5 mr-2" /> Finish Answer
                   </Button>
+                  <p className="text-xs text-red-400 font-medium animate-pulse">Recording full audio... speak clearly.</p>
                 </div>
               ) : (
                 <div className="w-full flex flex-col items-center gap-4">
@@ -325,7 +339,7 @@ export function InterviewCoach() {
                       </div>
                     </div>
                   )}
-                  {!audioUrl && <p className="text-xs text-muted-foreground">Click the mic to record your answer</p>}
+                  {!audioUrl && <p className="text-xs text-muted-foreground">Click the mic to record your full answer</p>}
                 </div>
               )}
             </div>
