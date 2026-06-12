@@ -1,11 +1,10 @@
-
 'use server';
 /**
  * @fileOverview CareerSwarm AI Project Discussion Flow.
  * Handles interactive follow-up questions about project architecture and implementation.
  */
 
-import { ai } from "@/ai/genkit";
+import { ai, validateApiKey } from "@/ai/genkit";
 import { z } from "zod";
 
 const ProjectChatInputSchema = z.object({
@@ -18,7 +17,16 @@ const ProjectChatInputSchema = z.object({
   message: z.string(),
 });
 
+/**
+ * Handles the chat interaction using Gemini AI.
+ * Returns a response string or a descriptive error message.
+ */
 export async function projectChat(input: z.infer<typeof ProjectChatInputSchema>) {
+  // 1. Validate API Key before proceeding
+  if (!validateApiKey()) {
+    return "Configuration Error: No Gemini API key found. Please ensure GEMINI_API_KEY is set in your .env file.";
+  }
+
   try {
     const response = await ai.generate({
       model: 'googleai/gemini-2.0-flash',
@@ -30,7 +38,8 @@ export async function projectChat(input: z.infer<typeof ProjectChatInputSchema>)
       - If asked about database, discuss relational vs non-relational trade-offs.
       - If asked about deployment, discuss CI/CD, Docker, and Cloud (AWS/GCP/Azure).
       - Be critical and realistic. Do not give generic praise.
-      - Use the provided project context to keep answers relevant.`,
+      - Use the provided project context to keep answers relevant.
+      - Always respond as a mentor, not just a chatbot.`,
       history: input.history.map(m => ({
         role: m.role === 'ai' ? 'model' : 'user',
         content: [{ text: m.content }]
@@ -38,9 +47,22 @@ export async function projectChat(input: z.infer<typeof ProjectChatInputSchema>)
       prompt: input.message,
     });
 
+    if (!response.text) {
+      return "The AI returned an empty response. This could be due to safety filters or a temporary issue.";
+    }
+
     return response.text;
   } catch (error: any) {
-    console.error("AI Chat Error:", error);
-    return "I'm having trouble connecting to my neural network. Please check your GEMINI_API_KEY.";
+    console.error("Genkit Chat Error Details:", error);
+    
+    // Check for common error types
+    if (error.message?.includes("API_KEY_INVALID")) {
+      return "Authentication Error: The provided Gemini API key is invalid.";
+    }
+    if (error.message?.includes("quota")) {
+      return "Resource Error: You've exceeded your Gemini API quota.";
+    }
+    
+    return `AI Connection Error: ${error.message || "An unexpected error occurred while communicating with the model."}`;
   }
 }
