@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
 
 interface Message {
   role: 'ai' | 'user';
@@ -157,7 +158,6 @@ export function InterviewCoach() {
       let confScore = 70;
       let strengths = [];
       let weaknesses = [];
-      let missing = [];
 
       // Scoring Tiers
       if (wordCount < 10) {
@@ -211,7 +211,15 @@ export function InterviewCoach() {
         strengths: strengths.slice(0, 3),
         weaknesses: weaknesses.slice(0, 3),
         missing: ["Real-world application example", "Edge-case handling"],
-        ideal: IDEAL_ANSWERS[currentQuestion]
+        ideal: IDEAL_ANSWERS[currentQuestion],
+        filler_words: {
+          um: lowerAnswer.split('um').length - 1,
+          uh: lowerAnswer.split('uh').length - 1,
+          like: lowerAnswer.split('like').length - 1,
+          you_know: lowerAnswer.split('you know').length - 1,
+          basically: lowerAnswer.split('basically').length - 1,
+          actually: lowerAnswer.split('actually').length - 1
+        }
       };
 
       setMessages(prev => {
@@ -356,6 +364,18 @@ export function InterviewCoach() {
                       <div className="flex justify-between text-[10px] uppercase font-bold text-muted-foreground"><span>Confidence</span><span>{lastAnalysis.confidence}%</span></div>
                       <Progress value={lastAnalysis.confidence} className="h-1 bg-white/5" />
                    </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-muted/20 border border-white/5">
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground mb-3">Filler Word Count</p>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(lastAnalysis.filler_words).map(([word, count]) => (
+                      <Badge key={word} variant="secondary" className="bg-white/5 hover:bg-white/10 transition-colors">
+                        <span className="capitalize">{word.replace('_', ' ')}:</span>
+                        <span className="ml-1 text-primary">{count as number}</span>
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
