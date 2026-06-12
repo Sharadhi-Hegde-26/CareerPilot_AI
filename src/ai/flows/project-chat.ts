@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview CareerSwarm AI Project Discussion Flow.
@@ -55,14 +56,19 @@ export async function projectChat(input: z.infer<typeof ProjectChatInputSchema>)
   } catch (error: any) {
     console.error("Genkit Chat Error Details:", error);
     
+    const errorMsg = error.message || "";
+    
     // Check for common error types
-    if (error.message?.includes("API_KEY_INVALID")) {
+    if (errorMsg.includes("API_KEY_INVALID")) {
       return "Authentication Error: The provided Gemini API key is invalid.";
     }
-    if (error.message?.includes("quota")) {
-      return "Resource Error: You've exceeded your Gemini API quota.";
+    if (errorMsg.includes("quota") || errorMsg.includes("429")) {
+      return "Resource Error: You've exceeded your Gemini API quota. If you're using the Free Tier, Gemini 2.0 Flash is limited to 15 requests per minute. Please wait about 30 seconds and try again.";
+    }
+    if (errorMsg.includes("safety") || errorMsg.includes("candidate")) {
+      return "Safety Error: The AI response was blocked by safety filters. Please try rephrasing your question.";
     }
     
-    return `AI Connection Error: ${error.message || "An unexpected error occurred while communicating with the model."}`;
+    return `AI Connection Error: ${errorMsg || "An unexpected error occurred while communicating with the model."}`;
   }
 }
