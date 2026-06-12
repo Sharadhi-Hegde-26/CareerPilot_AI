@@ -1,17 +1,25 @@
 
-/**
- * @fileOverview Inert Genkit configuration. 
- * External AI features (Gemini/OpenAI) have been replaced with local rule-based logic 
- * to ensure privacy and offline functionality without requiring API keys.
- */
-
-// This file is kept as a placeholder. The app no longer requires GEMINI_API_KEY.
-export const ai = null;
+import { genkit } from "genkit";
+import { googleAI } from "@genkit-ai/google-genai";
 
 /**
- * Validates if the environment is ready. 
- * Since we use local logic, this always returns true.
+ * Genkit configuration with Google AI (Gemini).
  */
-export function validateApiKey() { 
-  return true; 
+export const ai = genkit({
+  plugins: [
+    googleAI({
+      apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY,
+    }),
+  ],
+});
+
+/**
+ * Checks if a valid AI API key is configured.
+ */
+export function validateApiKey() {
+  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+  if (!key || key === 'your_api_key_here') {
+    return false;
+  }
+  return true;
 }

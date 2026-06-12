@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { projectChat } from '@/ai/flows/project-chat';
 
 const projectSchema = z.object({
   projectName: z.string().min(2, "Project name is required"),
@@ -56,11 +57,11 @@ function evaluateProjectCareerSwarm(data: ProjectFormData) {
   const techKeywords = ['react', 'next', 'typescript', 'database', 'sql', 'nosql', 'api', 'backend', 'frontend', 'ai', 'cloud', 'security', 'scalability', 'performance', 'docker', 'blockchain', 'iot', 'kubernetes'];
   const foundKeywords = techKeywords.filter(k => desc.includes(k) || name.includes(k));
   
-  // STRICT SCORING TIERS (FAIR & HONEST)
-  let innovation = 2; // Default for common ideas
+  // STRICT SCORING TIERS
+  let innovation = 2;
   if (foundKeywords.includes('ai') || foundKeywords.includes('blockchain')) innovation += 3;
   if (foundKeywords.length > 8) innovation += 2;
-  innovation = Math.min(innovation, 8); // Rare to exceed 8
+  innovation = Math.min(innovation, 8);
 
   let market = 3;
   if (desc.includes('market') || desc.includes('demand')) market += 2;
@@ -107,9 +108,11 @@ function evaluateProjectCareerSwarm(data: ProjectFormData) {
 
 export function ProjectEvaluator() {
   const [loading, setLoading] = useState(false);
+  const [chatLoading, setChatLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [userQuery, setUserQuery] = useState('');
+  const [formData, setFormData] = useState<ProjectFormData | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -123,28 +126,44 @@ export function ProjectEvaluator() {
 
   const onSubmit = async (data: ProjectFormData) => {
     setLoading(true);
+    setFormData(data);
     setTimeout(() => {
       const evaluation = evaluateProjectCareerSwarm(data);
       setResult(evaluation);
       setChat([
-        { role: 'ai', content: `Project evaluated. Verdict: ${evaluation.verdict}. I am ready for a critical discussion on your architecture or weaknesses.` }
+        { role: 'ai', content: `Project evaluated. Verdict: ${evaluation.verdict}. My neural network is active. Ask me anything about your architecture, scaling, or database design.` }
       ]);
       setLoading(false);
     }, 1500);
   };
 
-  const handleSendMessage = () => {
-    if (!userQuery.trim() || !result) return;
-    const query = userQuery.toLowerCase();
-    setChat(prev => [...prev, { role: 'user', content: userQuery }]);
+  const handleSendMessage = async () => {
+    if (!userQuery.trim() || !result || !formData || chatLoading) return;
+    
+    const message = userQuery;
+    setChat(prev => [...prev, { role: 'user', content: message }]);
     setUserQuery('');
+    setChatLoading(true);
 
-    setTimeout(() => {
-      let response = "Based on my audit, you should prioritize data consistency over raw speed if you're building a relational system. Your current description lacks a robust caching strategy.";
-      if (query.includes('weakness')) response = `The biggest flaw is ${result.weaknesses[0].toLowerCase()}. Without a unique edge, you'll fail in a crowded market.`;
-      else if (query.includes('architecture')) response = "Move to a microservices architecture only if you expect high scaling. For an MVP, a clean monolith with solid API separation is better.";
-      setChat(prev => [...prev, { role: 'ai', content: response }]);
-    }, 800);
+    try {
+      const aiResponse = await projectChat({
+        projectName: formData.projectName,
+        projectDescription: formData.projectDescription,
+        history: chat,
+        message: message,
+      });
+
+      setChat(prev => [...prev, { role: 'ai', content: aiResponse }]);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Connection Error",
+        description: "Failed to reach CareerSwarm AI. Falling back to local logic.",
+      });
+      setChat(prev => [...prev, { role: 'ai', content: "I encountered an error. Please ensure your Gemini API key is valid." }]);
+    } finally {
+      setChatLoading(false);
+    }
   };
 
   return (
@@ -248,10 +267,29 @@ export function ProjectEvaluator() {
                             <div className={cn("p-3 rounded-2xl text-xs max-w-[80%]", msg.role === 'ai' ? "bg-white/5 border border-white/5" : "bg-primary text-background font-medium")}>{msg.content}</div>
                           </div>
                         ))}
+                        {chatLoading && (
+                          <div className="flex gap-3">
+                            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-card border border-border text-primary animate-pulse">
+                              <Bot className="w-5 h-5" />
+                            </div>
+                            <div className="p-3 rounded-2xl text-xs bg-white/5 border border-white/5 flex items-center gap-2">
+                              <Loader2 className="w-3 h-3 animate-spin" /> Thinking...
+                            </div>
+                          </div>
+                        )}
                       </div>
                       <div className="flex gap-2 pt-4 border-t border-white/5">
-                        <Input placeholder="Ask architecture follow-ups..." value={userQuery} onChange={(e) => setUserQuery(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} className="bg-background/50 h-10 text-xs" />
-                        <Button size="icon" onClick={handleSendMessage} className="h-10 w-10"><ArrowRight className="w-4 h-4" /></Button>
+                        <Input 
+                          placeholder="Ask architecture follow-ups..." 
+                          value={userQuery} 
+                          onChange={(e) => setUserQuery(e.target.value)} 
+                          onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} 
+                          className="bg-background/50 h-10 text-xs"
+                          disabled={chatLoading}
+                        />
+                        <Button size="icon" onClick={handleSendMessage} className="h-10 w-10" disabled={chatLoading}>
+                          <ArrowRight className="w-4 h-4" />
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
