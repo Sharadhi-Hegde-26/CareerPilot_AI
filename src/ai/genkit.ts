@@ -1,10 +1,9 @@
-
 import { genkit } from "genkit";
 import { googleAI } from "@genkit-ai/google-genai";
 
 /**
  * Genkit configuration with Google AI (Gemini).
- * Attempts to load API keys from multiple common environment variable names.
+ * Standard Gemini API keys from AI Studio start with 'AIzaSy'.
  */
 export const ai = genkit({
   plugins: [
@@ -13,7 +12,7 @@ export const ai = genkit({
         process.env.GEMINI_API_KEY || 
         process.env.GOOGLE_API_KEY || 
         process.env.GOOGLE_GENAI_API_KEY ||
-        process.env.MINI_API_KEY, // Added support for the custom name seen in your screenshot
+        process.env.MINI_API_KEY, 
     }),
   ],
 });
@@ -31,5 +30,11 @@ export function validateApiKey() {
   if (!key || key === 'your_api_key_here') {
     return false;
   }
+  
+  // Basic validation: AI Studio keys usually start with AIzaSy
+  if (!key.startsWith('AIzaSy')) {
+    console.warn("Warning: The provided key does not start with 'AIzaSy'. It may be an incorrect key type (like an OAuth secret).");
+  }
+
   return true;
 }
